@@ -81,10 +81,18 @@ export function PlayStage({
     if (current !== 'running' && current !== 'waiting' && current !== 'countdown') return;
     engine.current?.pause(now());
   }, []);
-  const resume = useCallback(() => engine.current?.resume(now()), []);
+  /** Vrai instrument absent : la partie reste en pause. */
+  const missing = useRef(false);
+  const resume = useCallback(() => {
+    if (!missing.current) engine.current?.resume(now());
+  }, []);
 
   const handle = useCallback((event: PlayerEvent) => engine.current?.handle(event), []);
   const { pressed, start, error, clearError, reconnected } = useNotes(source, chart.instrument, handle, pause);
+  const blocked = error !== null && !isVirtual(source);
+  useEffect(() => {
+    missing.current = blocked;
+  }, [blocked]);
 
   useEffect(() => {
     frame.current = (renderer) => {
@@ -198,7 +206,15 @@ export function PlayStage({
 
   return (
     <div className="stage" data-status={status}>
-      {error && <InputErrorPanel error={error} source={source} onRetry={launch} onChoose={choose} />}
+      {error && (
+        <InputErrorPanel
+          error={error}
+          source={source}
+          onRetry={launch}
+          onChoose={choose}
+          lostNote={playing ? fr.lostNote.paused : undefined}
+        />
+      )}
 
       {reconnected && paused && <Notice tone="success">{fr.reconnected}</Notice>}
 
@@ -282,9 +298,25 @@ export function PlayStage({
         {(!playing || paused) && (
           <div className="stage-cue">
             {paused ? (
-              <Button key="resume" ref={primary} variant="primary" className="btn-big" onClick={resume}>
-                <Icon name="play" /> {fr.stage.resume}
-              </Button>
+              <>
+                {/* aria-disabled : le bouton garde le focus et fait lire la raison. */}
+                <Button
+                  key="resume"
+                  ref={primary}
+                  variant="primary"
+                  className="btn-big"
+                  onClick={resume}
+                  aria-disabled={blocked}
+                  aria-describedby={blocked ? 'resume-blocked' : undefined}
+                >
+                  <Icon name="play" /> {fr.stage.resume}
+                </Button>
+                {blocked && (
+                  <p id="resume-blocked" className="resume-blocked">
+                    {fr.resumeBlocked[source === 'mic' ? 'mic' : 'midi']}
+                  </p>
+                )}
+              </>
             ) : (
               <Button key="start" ref={primary} variant="primary" className="btn-big" onClick={launch} disabled={starting}>
                 <Icon name="play" /> {starting ? fr.onboarding.connecting : fr.stage.start}

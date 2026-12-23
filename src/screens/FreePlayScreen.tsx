@@ -24,8 +24,21 @@ function Takes({ takes, onChange }: { takes: Recording[]; onChange(): void }) {
   const [playing, setPlaying] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  /** Rang de la prise qui prendra le focus quand la liste aura changé. */
+  const focusNext = useRef<number | null>(null);
 
   useEffect(() => () => services.recorder.stopPlayback(), []);
+
+  // Après une suppression : la prise suivante, sinon la précédente, sinon le titre.
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    const rows = list.current?.children;
+    const row = rows?.[Math.min(focusNext.current, rows.length - 1)];
+    focusNext.current = null;
+    const target = row?.querySelector('button') ?? document.getElementById('takes-title');
+    target?.focus();
+  }, [takes]);
 
   const toggle = async (take: Recording) => {
     services.recorder.stopPlayback();
@@ -40,6 +53,7 @@ function Takes({ takes, onChange }: { takes: Recording[]; onChange(): void }) {
     if (playing === id) services.recorder.stopPlayback();
     setAsking(null);
     try {
+      focusNext.current = takes.findIndex((take) => take.id === id);
       await services.progress.deleteRecording(id);
       onChange();
     } catch {
@@ -53,7 +67,7 @@ function Takes({ takes, onChange }: { takes: Recording[]; onChange(): void }) {
       {takes.length === 0 ? (
         <p className="takes-empty">{fr.freePlay.empty}</p>
       ) : (
-        <ul className="takes">
+        <ul className="takes" ref={list}>
           {takes.map((take) => (
             <li key={take.id}>
               <span className="take-name">
@@ -187,7 +201,15 @@ function Room({ profile, settings }: { profile: Profile; settings: Settings }) {
         <p>{fr.freePlay.text}</p>
       </div>
 
-      {error && <InputErrorPanel error={error} source={source} onRetry={() => void listen()} onChoose={choose} />}
+      {error && (
+        <InputErrorPanel
+          error={error}
+          source={source}
+          onRetry={() => void listen()}
+          onChoose={choose}
+          lostNote={recording ? fr.lostNote.recording : undefined}
+        />
+      )}
       {notice && <Notice tone="warning">{notice}</Notice>}
 
       <div className="free-bar">
@@ -232,7 +254,7 @@ function Room({ profile, settings }: { profile: Profile; settings: Settings }) {
       {isVirtual(source) && instrument === 'piano' && <p className="free-hint">{fr.stage.exploreKeys}</p>}
 
       <section className="free-takes" aria-labelledby="takes-title">
-        <h2 id="takes-title">{fr.freePlay.takes}</h2>
+        <h2 id="takes-title" tabIndex={-1}>{fr.freePlay.takes}</h2>
         {takes === null ? (
           <p role="status">{fr.freePlay.loading}</p>
         ) : takes === 'error' ? (

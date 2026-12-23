@@ -4,6 +4,7 @@ import type { Chart, PlayContext, PlayerEvent, RunResult } from '../../contracts
 import { fr } from '../../i18n/fr';
 import { noteName } from '../../i18n/notes';
 import { Button, Icon, Mascot, Scene, StepKeys } from '../../ui';
+import { InputErrorPanel } from '../InputErrorPanel';
 import { GameHead } from '../play/GameHead';
 import { Results } from '../play/Results';
 import { useNotes } from '../play/useNotes';
@@ -53,7 +54,8 @@ export function EarGame({ title, chart, onReplay }: { title: string; chart: Char
   const onEvent = useCallback((event: PlayerEvent) => {
     if (event.type === 'on') latest.current(event.midi, event.source === 'midi' ? 'real' : 'virtual');
   }, []);
-  useNotes(midi ? 'midi' : 'touch', chart.instrument, onEvent, undefined, true);
+  const source = midi ? 'midi' : 'touch';
+  const { start, error, clearError } = useNotes(source, chart.instrument, onEvent, undefined, true);
 
   useEffect(() => primary.current?.focus(), [found, index]);
 
@@ -86,6 +88,17 @@ export function EarGame({ title, chart, onReplay }: { title: string; chart: Char
         />
       ) : (
         <div className="ear">
+          {error && (
+            <InputErrorPanel
+              error={error}
+              source={source}
+              onRetry={() => void start(useApp.getState().devices[source])}
+              onChoose={(next) => {
+                clearError();
+                void useApp.getState().updateSettings({ preferredSource: next });
+              }}
+            />
+          )}
           <h2>{fr.mini.question(index + 1, chart.notes.length)}</h2>
           <StepKeys current={index + 1} total={chart.notes.length} />
           <Mascot mood={found ? 'happy' : wrong !== null ? 'cheer' : 'idle'} />

@@ -114,7 +114,7 @@ export const fr = {
     },
     'device-lost': {
       title: 'Appareil débranché',
-      text: 'Rebranche-le, puis réessaie. Ta partie est en pause.',
+      text: 'Rebranche-le, puis réessaie.',
     },
     unknown: {
       title: 'Petit souci de connexion',
@@ -136,7 +136,7 @@ export const fr = {
     },
     'device-lost': {
       title: 'Câble débranché',
-      text: 'La partie est en pause. Rebranche le câble et rallume le piano : je le retrouve tout seul.',
+      text: 'Rebranche le câble et rallume le piano : je le retrouve tout seul.',
     },
     unknown: {
       title: 'Le piano ne répond pas',
@@ -144,6 +144,15 @@ export const fr = {
     },
   } satisfies Record<InputErrorCode, { title: string; text: string }>,
   reconnected: 'C’est rebranché ! Reprends quand tu veux.',
+  micLost: 'Rebranche-le : je le retrouve tout seul.',
+  lostNote: {
+    paused: 'La partie est en pause.',
+    recording: 'L’enregistrement continue : arrête-le quand tu veux.',
+  },
+  resumeBlocked: {
+    midi: 'Rebranche ton piano pour reprendre.',
+    mic: 'Rebranche ton micro pour reprendre.',
+  },
   lesson: {
     stepOf: (n: number, total: number) => `Étape ${n} sur ${total}`,
     goal: 'Objectif',

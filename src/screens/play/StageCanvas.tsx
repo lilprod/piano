@@ -1,7 +1,15 @@
-import { useEffect, useRef, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type PointerEvent, type RefObject } from 'react';
 import { services } from '../../app/services';
 import type { Chart, Instrument, StageRenderer, StageView } from '../../contracts';
 import { useApp } from '../store';
+
+const REDUCED = '(prefers-reduced-motion: reduce)';
+
+function watchMotion(onChange: () => void) {
+  const query = window.matchMedia?.(REDUCED);
+  query?.addEventListener('change', onChange);
+  return () => query?.removeEventListener('change', onChange);
+}
 
 /**
  * Canvas de la scène : montage du rendu, redimensionnement, jeu au doigt et boucle d'affichage.
@@ -28,7 +36,10 @@ export function StageCanvas({
   const fingers = useRef(new Map<number, number>());
   const leftHanded = useApp((s) => s.settings?.leftHanded);
   const noteNames = useApp((s) => s.settings?.noteNames);
-  const reducedMotion = useApp((s) => s.settings?.reducedMotion);
+  // Le réglage de l'app OU celui du système.
+  const setting = useApp((s) => s.settings?.reducedMotion);
+  const system = useSyncExternalStore(watchMotion, () => window.matchMedia?.(REDUCED).matches ?? false);
+  const reducedMotion = setting || system;
 
   const viewRef = useRef(view);
   useEffect(() => {

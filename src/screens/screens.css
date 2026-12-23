@@ -273,7 +273,10 @@ main:not([class]) nav { display: none; }
 }
 /* Avant de commencer et en pause : la salle est dans la pénombre, un seul bouton est éclairé. */
 .stage-cue { position: absolute; inset: 0; display: grid; place-content: center; padding-bottom: 14%; border-radius: var(--radius-md); background: var(--veil); pointer-events: none; }
+.stage-cue { justify-items: center; gap: var(--space-2); }
 .stage-cue .btn { pointer-events: auto; }
+.stage-cue .btn[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; translate: 0; }
+.resume-blocked { margin: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); background: var(--color-warning-bg); color: var(--color-warning); font-weight: var(--font-weight-bold); text-align: center; }
 .stage-explore { max-height: var(--size-explore); }
 .stage-explore:has(.stage-box-guitar) { max-height: 28rem; }
 

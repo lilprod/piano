@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { InputSource, Instrument, StageRenderer } from '../../contracts';
 import { fr } from '../../i18n/fr';
+import { InputErrorPanel } from '../InputErrorPanel';
 import { isVirtual } from '../inputs';
+import { useApp } from '../store';
 import { StageCanvas } from './StageCanvas';
 import { useNotes } from './useNotes';
 
@@ -16,7 +18,8 @@ export function ExploreStage({
   source: InputSource;
 }) {
   // Écran et clavier toujours ; le piano branché aussi. Le micro n'est pas ouvert ici.
-  const { pressed } = useNotes(source === 'midi' ? 'midi' : 'touch', instrument, undefined, undefined, true);
+  const heard = source === 'midi' ? 'midi' : 'touch';
+  const { pressed, start, error, clearError } = useNotes(heard, instrument, undefined, undefined, true);
   const frame = useRef<((renderer: StageRenderer) => void) | null>(null);
 
   useEffect(() => {
@@ -25,6 +28,17 @@ export function ExploreStage({
 
   return (
     <div className="stage stage-explore">
+      {error && (
+        <InputErrorPanel
+          error={error}
+          source={heard}
+          onRetry={() => void start(useApp.getState().devices[heard])}
+          onChoose={(next) => {
+            clearError();
+            void useApp.getState().updateSettings({ preferredSource: next });
+          }}
+        />
+      )}
       <div className="stage-set">
         <StageCanvas instrument={instrument} chart={null} label={fr.stage.stageLabel(fr.instrument[instrument])} frame={frame} />
       </div>

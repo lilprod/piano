@@ -9,7 +9,7 @@ const RECONNECT_MS = 1000;
 /**
  * Écoute la source choisie et tient à jour les notes enfoncées (sans rendu React).
  * L'écran, le clavier et le MIDI sont branchés tout de suite ; le micro à l'appel de `start`.
- * Un appareil débranché est guetté, puis rebranché.
+ * Un appareil débranché, ou absent au départ, est guetté puis branché.
  * Seuls l'écran et le clavier sont sonorisés : un vrai instrument s'entend déjà.
  */
 export function useNotes(
@@ -83,10 +83,12 @@ export function useNotes(
   const clearError = useCallback(() => setError(null), []);
 
   useEffect(() => {
-    if (error?.code !== 'device-lost') return;
+    if (error?.code !== 'device-lost' && error?.code !== 'no-device') return;
+    // Seul un appareil perdu a un nom à retrouver ; sinon le premier venu convient.
+    const wanted = error.code === 'device-lost' ? error.detail : undefined;
     const timer = window.setInterval(async () => {
       const list = await services.inputs[source].listDevices().catch(() => []);
-      const back = list.find((device) => !error.detail || device.label === error.detail);
+      const back = list.find((device) => !wanted || device.label === wanted);
       if (!back || !(await start(back.id))) return;
       useApp.getState().setDevice(source, back.id);
       setReconnected(true);
