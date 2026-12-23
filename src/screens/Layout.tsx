@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { href, useRoute } from '../app/router';
 import { services } from '../app/services';
 import { fr } from '../i18n/fr';
-import '../ui';
+import { Notice } from '../ui';
 import { useApp } from './store';
 import './screens.css';
 
@@ -12,6 +12,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { name, param } = useRoute();
   const load = useApp((s) => s.load);
   const firstLaunch = useApp((s) => s.settings?.preferredSource === null);
+  // Lu après le chargement : stockage refusé, les progrès ne survivront pas.
+  const lost = useApp((s) => s.status === 'ready' && !services.progress.isPersistent());
   const previous = useRef(`${name}/${param ?? ''}`);
   // En jeu et au premier lancement, pas de menu : une seule chose à faire.
   const playing = name === 'lesson' || (param !== undefined && (name === 'songs' || name === 'miniGames'));
@@ -68,6 +70,11 @@ export default function Layout({ children }: { children: ReactNode }) {
             </nav>
           )}
         </header>
+      )}
+      {lost && !playing && (
+        <div className="not-saved">
+          <Notice tone="warning">{fr.home.notSaved}</Notice>
+        </div>
       )}
       {children}
     </>

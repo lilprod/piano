@@ -13,7 +13,15 @@ import { barCount, earnsStars, loopBeats } from './logic';
 const AIDS: AidLevel[] = ['full', 'partial', 'score', 'memory'];
 
 /** Un morceau avec ses réglages d'entraînement : attente, tempo, aide et boucle. */
-export function Practice({ chart, back }: { chart: Chart; back: string }) {
+export function Practice({
+  chart,
+  back,
+  backLabel = fr.songs.back,
+}: {
+  chart: Chart;
+  back: string;
+  backLabel?: string;
+}) {
   const bars = barCount(chart);
   const [mode, setMode] = useState<'flow' | 'wait'>('flow');
   const [speed, setSpeed] = useState(1);
@@ -41,7 +49,8 @@ export function Practice({ chart, back }: { chart: Chart; back: string }) {
   const finish = (run: RunResult) => {
     const stars = earnsStars({ mode, speed, loop });
     setEnd({ run, stars });
-    if (stars) void record(run, chart);
+    // Toute partie finie compte pour la série et la révision.
+    void record(run, chart);
   };
 
   const barSelect = (label: string, value: number, change: (bar: number) => void) => (
@@ -128,12 +137,15 @@ export function Practice({ chart, back }: { chart: Chart; back: string }) {
 
       {end && !end.stars && (
         <PracticeEnd result={end.run} note={fr.songs.noStars}>
+          {save.status === 'error' && (
+            <Button onClick={() => void record(end.run, chart)}>{fr.results.saveError + ' ' + fr.common.retry}</Button>
+          )}
           <Button variant="primary" onClick={() => restart()} autoFocus>
             {fr.practice.again}
           </Button>
           {speed > MIN_SPEED && <Button onClick={() => restart(slowed(speed))}>{fr.practice.slower}</Button>}
           <LinkButton href={back} variant="quiet">
-            {fr.songs.back}
+            {backLabel}
           </LinkButton>
         </PracticeEnd>
       )}
@@ -146,7 +158,7 @@ export function Practice({ chart, back }: { chart: Chart; back: string }) {
           onReplay={() => restart()}
           onSlower={end.run.stars < 2 ? () => restart(slowed(speed)) : undefined}
           replayLabel={fr.songs.replay}
-          exit={{ href: back, label: fr.songs.back }}
+          exit={{ href: back, label: backLabel }}
         />
       )}
     </>

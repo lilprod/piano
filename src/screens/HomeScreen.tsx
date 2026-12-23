@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { href } from '../app/router';
+import { services } from '../app/services';
 import type { Instrument, Profile } from '../contracts';
 import { fr } from '../i18n/fr';
 import { Art, Button, Icon, LinkButton, Loading, Mascot, Scene, StateMessage } from '../ui';
@@ -7,6 +8,16 @@ import { nextLesson, orderedLessons } from './lessons';
 import { Onboarding } from './onboarding/Onboarding';
 import { useApp } from './store';
 import './screens.css';
+
+/** Proposé seulement quand il y a des notes à retravailler. */
+function Review({ instrument }: { instrument: Instrument }) {
+  if (!services.progress.reviewChart(instrument)) return null;
+  return (
+    <p className="home-review">
+      <LinkButton href={href('songs', 'revision')}>{fr.home.review}</LinkButton>
+    </p>
+  );
+}
 
 function Dashboard({ profile }: { profile: Profile }) {
   const setInstrument = useApp((s) => s.setInstrument);
@@ -44,6 +55,7 @@ function Dashboard({ profile }: { profile: Profile }) {
           <LinkButton href={href('lesson', next.id)} variant="primary" className="btn-big">
             <Icon name="play" /> {fr.home.start}
           </LinkButton>
+          <Review instrument={profile.instrument} />
         </section>
       ) : lessons[0] ? (
         <section className="marquee">
@@ -51,6 +63,7 @@ function Dashboard({ profile }: { profile: Profile }) {
           <LinkButton href={href('lesson', lessons[0].id)} variant="primary">
             {fr.home.again}
           </LinkButton>
+          <Review instrument={profile.instrument} />
         </section>
       ) : (
         <section className="marquee">

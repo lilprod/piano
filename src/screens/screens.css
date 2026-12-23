@@ -378,3 +378,7 @@ main:not([class]) nav { display: none; }
   .chord-pad .btn { min-width: 0; flex: 1; padding-inline: var(--space-2); }
   .chord-pad kbd { display: none; }
 }
+
+.not-saved { padding: var(--space-2) var(--space-4) 0; max-width: 46rem; margin-inline: auto; }
+.not-saved .notice { margin: 0; }
+.marquee > .home-review { margin: var(--space-4) 0 0; font-size: var(--font-size-md); }

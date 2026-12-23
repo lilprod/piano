@@ -10,15 +10,14 @@ import { Practice } from './songs/Practice';
 import './screens.css';
 import './songs.css';
 
-/** « #/chansons/revision » : l'exercice construit à partir des notes les plus ratées. */
+/** « #/chansons/revision » (depuis l'accueil) : l'exercice construit avec les notes les plus ratées. */
 const REVIEW = 'revision';
 const LIST = '#/chansons';
 
 function Program({ profile }: { profile: Profile }) {
   const songs = services.content.songs(profile.instrument);
-  const review = services.progress.reviewChart(profile.instrument);
 
-  if (songs.length === 0 && !review) {
+  if (songs.length === 0) {
     return (
       <StateMessage level={1} title={fr.songs.emptyTitle} text={fr.songs.emptyText}>
         <LinkButton href="#/" variant="primary">
@@ -35,7 +34,6 @@ function Program({ profile }: { profile: Profile }) {
       </h1>
       <div className="panel program">
         <h2>{fr.songs.program}</h2>
-        {songs.length === 0 && <p>{fr.songs.emptyText}</p>}
         <ol>
           {songs.map((song) => {
             const stars = profile.lessons[song.id]?.stars;
@@ -50,11 +48,6 @@ function Program({ profile }: { profile: Profile }) {
             );
           })}
         </ol>
-        {review && (
-          <p className="program-review">
-            <a href={href('songs', REVIEW)}>{fr.songs.review}</a>
-          </p>
-        )}
       </div>
     </div>
   );
@@ -74,7 +67,7 @@ function Song({ id, profile }: { id: string; profile: Profile }) {
       </StateMessage>
     );
   }
-  return <Practice chart={chart} back={LIST} />;
+  return id === REVIEW ? <Practice chart={chart} back="#/" backLabel={fr.common.home} /> : <Practice chart={chart} back={LIST} />;
 }
 
 export default function SongsScreen({ param }: ScreenProps) {

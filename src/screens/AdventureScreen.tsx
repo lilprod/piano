@@ -63,6 +63,34 @@ function LessonKey({
   );
 }
 
+/** Les badges communs et ceux des mondes de cet instrument. */
+function Badges({ ids, worlds }: { ids: string[]; worlds: World[] }) {
+  const names = ids.flatMap((id) => {
+    if (id === 'first-melody') return [{ id, name: fr.adventure.badge.firstMelody }];
+    if (id === 'streak-7') return [{ id, name: fr.adventure.badge.streak7 }];
+    const concert = worlds.find((world) => id === `concert-${world.id}`);
+    if (concert) return [{ id, name: fr.adventure.badge.concert(concert.title) }];
+    const stars = worlds.find((world) => id === `three-stars-${world.id}`);
+    return stars ? [{ id, name: fr.adventure.badge.threeStars(stars.title) }] : [];
+  });
+  return (
+    <section className="badges" aria-labelledby="badges-title">
+      <h3 id="badges-title">{fr.adventure.badges}</h3>
+      {names.length === 0 ? (
+        <p>{fr.adventure.noBadge}</p>
+      ) : (
+        <ul>
+          {names.map((badge) => (
+            <li key={badge.id}>
+              <Icon name="check" /> {badge.name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Map({ profile, param }: { profile: Profile; param?: string }) {
   const worlds = [...services.content.worlds(profile.instrument)].sort((a, b) => a.order - b.order);
   const next = nextLesson(profile, orderedLessons(profile.instrument));
@@ -101,9 +129,7 @@ function Map({ profile, param }: { profile: Profile; param?: string }) {
         ))}
       </ol>
       {lessons.some((lesson) => lesson.isConcert) && <p className="adventure-hint">{fr.adventure.concertHint}</p>}
-      {services.progress.reviewChart(profile.instrument) && (
-        <LinkButton href={href('songs', 'revision')}>{fr.adventure.review}</LinkButton>
-      )}
+      <Badges ids={profile.badges} worlds={worlds} />
     </div>
   );
 }
