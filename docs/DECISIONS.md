@@ -8,7 +8,8 @@ Tenu par l'orchestrateur. Une ligne par décision.
 | Vrai instrument et jeu à l'écran tous deux complets | L'écran fait découvrir, le vrai instrument est la finalité |
 | Sons synthétisés | Pas de licence ni de téléchargement |
 | Agents dans le même répertoire, dossiers séparés | Évite les worktrees, les installations et les fusions multiples |
-| Détection micro séparée des autres entrées | Seule tâche qui justifie le modèle le plus coûteux |
+| Détection micro séparée des autres entrées | Tâche risquée, confiée seule au modèle le plus coûteux |
+| Design confié à un agent dédié, avant les écrans de la phase 2 | Refaire l'apparence de deux écrans coûte moins que celle de dix |
 | Chaque agent sauvegarde sur GitHub à chaque étape, par un script commun | Ne rien perdre en cas d'interruption, sans conflit entre agents |
 | Routes par ancre (`#/…`), sans bibliothèque de routage | Fonctionne hors ligne et sur tout hébergement statique |
 | `Settings.latencyMs` est la valeur conservée, `LatencyCalibrator` la valeur active | Une seule source pour la latence |

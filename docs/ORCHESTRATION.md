@@ -10,6 +10,7 @@ L'orchestrateur est la session principale. Il lance les agents, intègre, fait l
 | `detection-audio` | **opus** | high | Traitement du signal, risque principal |
 | `moteur-jeu` | sonnet | high | Règles précises, nombreux cas limites |
 | `contenu` | sonnet | medium | Exactitude musicale, protégée par un validateur |
+| `designer` | **opus** | high | Goût et intuition : aucun test ne voit un design médiocre |
 | `interface` | sonnet | medium | Volume important, difficulté moyenne |
 | `progression` | sonnet | low | Règles simples et entièrement spécifiées |
 | `qualite` | sonnet | medium | Jugement sur l'expérience réelle |
@@ -24,6 +25,7 @@ Le modèle est fixé dans `.claude/agents/<nom>.md`. Ne pas le remplacer au lanc
 |---|---|---|
 | 0. Socle | `architecte` | Tout est vert, contrats confirmés, commit |
 | 1. Tranche jouable | `sons-entrees`, `detection-audio` (étapes 1-2), `moteur-jeu`, `contenu` (étapes 1-2), `interface` (étapes 1-2) en parallèle | `piano-1-1` et `guitar-1-1` jouables à l'écran et au micro |
+| 1 bis. Design | `designer`, seul sur `src/ui/` et `src/screens/` | Captures validées par l'orchestrateur, tests au vert |
 | Pause | L'utilisateur | **Essai sur un vrai instrument.** Régler la détection avant d'élargir |
 | 2. Élargissement | `progression`, `detection-audio` (3-4), `contenu` (3), `interface` (3-4) en parallèle | Toutes les fonctions V1 branchées |
 | 3. Qualité | `qualite`, puis les propriétaires des bugs | Aucun bug bloquant |
