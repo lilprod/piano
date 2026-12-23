@@ -382,3 +382,20 @@ main:not([class]) nav { display: none; }
 .not-saved { padding: var(--space-2) var(--space-4) 0; max-width: 46rem; margin-inline: auto; }
 .not-saved .notice { margin: 0; }
 .marquee > .home-review { margin: var(--space-4) 0 0; font-size: var(--font-size-md); }
+
+/* Onglets en touches : mondes de l’Aventure, outils. */
+.worlds { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-bottom: var(--space-4); }
+.worlds a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-ebony-line);
+  border-radius: var(--radius-key);
+  background: var(--color-ebony);
+  box-shadow: 0 var(--key-travel) 0 var(--color-ebony-edge);
+  color: var(--color-on-bg);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+.worlds a[aria-current] { translate: 0 var(--key-travel); box-shadow: none; border-color: var(--color-brass); color: var(--color-brass); text-decoration: underline; text-underline-offset: 0.3em; }

@@ -12,7 +12,7 @@ const OPEN_STRINGS = [40, 45, 50, 55, 59, 64];
 const IN_TUNE_CENTS = 5;
 
 /** Accordeur : les lectures arrivent vite, elles sont écrites dans le DOM sans rendu React. */
-export function Tuning({ deviceId }: { deviceId?: string }) {
+export function Tuning({ deviceId, strings = true }: { deviceId?: string; /** Rappel des cordes de la guitare. */ strings?: boolean }) {
   const noteNames = useApp((s) => s.settings?.noteNames);
   const [error, setError] = useState<InputError | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -27,7 +27,9 @@ export function Tuning({ deviceId }: { deviceId?: string }) {
       note.current.textContent = reading ? noteName(reading.midi, noteNames) : '—';
       needle.current.style.setProperty('--offset', String(reading ? reading.cents / 50 : 0));
       const text = !reading
-        ? fr.onboarding.tuneWaiting
+        ? strings
+          ? fr.onboarding.tuneWaiting
+          : fr.tools.tunerAny
         : Math.abs(reading.cents) <= IN_TUNE_CENTS
           ? fr.onboarding.tuneGood
           : reading.cents < 0
@@ -47,7 +49,7 @@ export function Tuning({ deviceId }: { deviceId?: string }) {
       offError();
       services.tuner.stop();
     };
-  }, [deviceId, noteNames, attempt]);
+  }, [deviceId, noteNames, attempt, strings]);
 
   return (
     <div className="panel tuner">
@@ -68,10 +70,12 @@ export function Tuning({ deviceId }: { deviceId?: string }) {
           </div>
         </Notice>
       )}
-      <p>{fr.onboarding.tuneText}</p>
-      <p>
-        <strong>{OPEN_STRINGS.map((midi) => noteName(midi, noteNames)).join(' · ')}</strong>
-      </p>
+      <p>{strings ? fr.onboarding.tuneText : fr.tools.tunerAny}</p>
+      {strings && (
+        <p>
+          <strong>{OPEN_STRINGS.map((midi) => noteName(midi, noteNames)).join(' · ')}</strong>
+        </p>
+      )}
       <p className="tuner-note" ref={note}>
         —
       </p>
