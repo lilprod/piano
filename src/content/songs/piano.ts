@@ -1,6 +1,7 @@
-import { JINGLE_CHORUS, JINGLE_HARMONY, JOIE_BRIDGE_START, JOIE_END, JOIE_THEME, MAMAN_A, MAMAN_B } from '../melodies';
+import { JINGLE_CHORUS, JINGLE_HARMONY, JOIE_BRIDGE_START, JOIE_END, JOIE_THEME, JOY, MAMAN_A, MAMAN_B } from '../melodies';
 import { ORIGINS } from '../origins';
 import { left, right, triads } from '../unit';
+import { joyRight } from '../lessons/piano-5';
 import { song } from './song';
 
 /** En fa majeur, pour que la partie du milieu reste entre do4 et la4. */
@@ -31,4 +32,5 @@ export const pianoSongs = [
     right(JINGLE_CHORUS),
     triads(JINGLE_HARMONY),
   ]),
+  song('piano', 'joy-to-the-world', 'Joy to the World', ORIGINS.joy, { bpm: 92, difficulty: 4 }, [joyRight(JOY)]),
 ];

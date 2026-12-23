@@ -21,13 +21,13 @@ describe('contenu', () => {
     expect(validateContent(contentData)).toEqual([]);
   });
 
-  it('compte 40 leçons et 10 chansons', () => {
-    expect(contentData.lessons).toHaveLength(40);
-    expect(contentData.charts.filter((c) => c.kind === 'song')).toHaveLength(10);
+  it('compte 50 leçons et 12 chansons', () => {
+    expect(contentData.lessons).toHaveLength(50);
+    expect(contentData.charts.filter((c) => c.kind === 'song')).toHaveLength(12);
     const catalog = createContentCatalog();
     for (const instrument of ['piano', 'guitar'] as const) {
-      expect(catalog.worlds(instrument).map((w) => w.lessonIds.length)).toEqual([5, 5, 5, 5]);
-      expect(catalog.songs(instrument)).toHaveLength(5);
+      expect(catalog.worlds(instrument).map((w) => w.lessonIds.length)).toEqual([5, 5, 5, 5, 5]);
+      expect(catalog.songs(instrument)).toHaveLength(6);
     }
   });
 
@@ -62,7 +62,7 @@ describe('validateur', () => {
     ['mauvaise aide', (d) => Object.assign(lesson(d, 'piano-1-1').steps.at(-1)!, { aid: 'memory' }), 'aide du défi'],
     ['schéma faux', (d) => (d.chordShapes.find((s) => s.name === 'Em')!.frets[0] = 1), 'ne donnent pas'],
     ['leçon manquante', (d) => (d.lessons = d.lessons.filter((l) => l.id !== 'piano-4-5')), 'leçon piano-4-5 manquante'],
-    ['chanson manquante', (d) => (d.charts = d.charts.filter((c) => c.id !== 'guitar-song-amazing-grace')), '4 chansons de guitar'],
+    ['chanson manquante', (d) => (d.charts = d.charts.filter((c) => c.id !== 'guitar-song-amazing-grace')), '5 chansons de guitar'],
     ['exercice orphelin', (d) => d.charts.push({ ...chart(d, 'piano-1-1-ex1'), id: 'piano-1-1-ex9' }), 'jamais utilisé'],
   ];
   it.each(cases)('signale : %s', (_, damage, message) => {

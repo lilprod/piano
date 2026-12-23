@@ -24,3 +24,15 @@ export const JINGLE_HARMONY = 'C C C C F C G G C C C C F C G C';
 export const GRACE_CHORDS = 'G G C G G Em D D G G C G Em D G G';
 export const strumQuarters = (chords: string): string =>
   chords.split(' ').map((chord) => `${chord} ${chord} ${chord}`).join(' | ');
+
+/** « Joy to the World » en do, de do4 à do5. La guitare le joue une octave plus bas. */
+export const JOY = [
+  'C5:2 B4:1.5 A4:0.5 | G4:3 F4 | E4:2 D4:2 | C4:3 G4 | A4:3 A4 | B4:3 B4',
+  'C5:2 C5 C5 | B4 A4 G4 G4 | G4:1.5 F4:0.5 E4 C5 | C5 B4 A4 G4 | G4:1.5 F4:0.5 E4 E4',
+  'E4 E4 E4 E4:0.5 F4:0.5 | G4:3 F4:0.5 E4:0.5 | D4 D4 D4 D4:0.5 E4:0.5 | F4:3 E4:0.5 D4:0.5',
+  'C4 C5:2 A4 | G4:1.5 F4:0.5 E4 F4 | E4:2 D4:2 | C4:4',
+].join(' | ');
+
+/** Chaque note descend d'une octave : C4 devient C3. */
+export const octaveDown = (bars: string): string =>
+  bars.replace(/([A-G]#?)([0-8])/g, (_, name: string, octave: string) => `${name}${Number(octave) - 1}`);

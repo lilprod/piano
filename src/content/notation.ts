@@ -4,7 +4,7 @@
  * Une voix est une chaîne de mesures séparées par `|`. Jeton : `valeur[:durée][/doigt]`, durée en temps (1 par défaut).
  * - note : `C4`, `F#3` (C4 = 60, do central) ; guitare : `B3@3` impose la corde 3
  * - silence : `r`
- * - accord au piano : `C3+E3+G3=C`
+ * - accord au piano : `C3+E3+G3=C` ; doigt propre à une note : `C3^5+E3^3+G3^1=C`
  * - accord à la guitare : `Em` (toutes les cordes jouées du schéma)
  * Chaque mesure doit totaliser exactement `beatsPerBar`.
  */
@@ -68,8 +68,10 @@ function parseToken(token: string, voice: Voice, instrument: Chart['instrument']
 
   const [pitches = '', chord] = value.split('=');
   if (chord !== undefined && !isChordName(chord)) throw new Error(`Accord inconnu : « ${chord} »`);
-  for (const pitch of pitches.split('+')) {
-    const fingering = forced ?? voice.fingers?.[pitch];
+  for (const part of pitches.split('+')) {
+    const [pitch = '', own] = part.split('^');
+    if (own !== undefined && !/^[1-5]$/.test(own)) throw new Error(`Doigt illisible : « ${token} »`);
+    const fingering = own === undefined ? (forced ?? voice.fingers?.[pitch]) : (Number(own) as Finger);
     notes.push({
       midi: pitchToMidi(pitch),
       ...(voice.hand && { hand: voice.hand }),

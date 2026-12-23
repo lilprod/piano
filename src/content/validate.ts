@@ -9,12 +9,14 @@ import type { ContentData, Teaches } from './types';
 
 const EPSILON = 1e-6;
 const INSTRUMENT_LABEL = '(piano|guitar)';
-const LESSON_ID = new RegExp(`^${INSTRUMENT_LABEL}-([1-4])-([1-5])$`);
-const WORLD_ID = new RegExp(`^${INSTRUMENT_LABEL}-([1-4])$`);
+const LESSON_ID = new RegExp(`^${INSTRUMENT_LABEL}-([1-9])-([1-5])$`);
+const WORLD_ID = new RegExp(`^${INSTRUMENT_LABEL}-([1-9])$`);
 const SONG_ID = new RegExp(`^${INSTRUMENT_LABEL}-song-[a-z0-9-]+$`);
 /** Aide du défi par monde, pour les leçons puis pour le concert (docs/PROGRAMME.md). */
-const WORLD_AID: AidLevel[] = ['full', 'partial', 'partial', 'score'];
-const CONCERT_AID: AidLevel[] = ['score', 'score', 'score', 'memory'];
+const WORLD_AID: AidLevel[] = ['full', 'partial', 'partial', 'score', 'score', 'score'];
+const CONCERT_AID: AidLevel[] = ['score', 'score', 'score', 'memory', 'memory', 'memory'];
+const WORLD_COUNT: Record<Instrument, number> = { piano: 5, guitar: 5 };
+const SONG_COUNT = 6;
 
 type Report = (message: string) => void;
 
@@ -172,6 +174,7 @@ function checkLesson(lesson: Lesson, data: ContentData, report: Report): void {
   }
   const world = Number(match[2]);
   const rank = Number(match[3]);
+  if (world > WORLD_COUNT[lesson.instrument]) report(`${id} : monde hors programme`);
 
   for (const text of [lesson.title, lesson.goal, lesson.newSkill]) {
     if (!text.trim()) report(`${id} : texte vide`);
@@ -216,17 +219,19 @@ function checkLesson(lesson: Lesson, data: ContentData, report: Report): void {
   }
 }
 
-/** Le programme complet : par instrument, 4 mondes de 5 leçons et 5 chansons. */
+/** Le programme complet (docs/PROGRAMME.md) : mondes de 5 leçons et chansons de chaque instrument. */
 function checkProgramme(data: ContentData, report: Report): void {
   for (const instrument of ['piano', 'guitar'] as const) {
-    for (let world = 1; world <= 4; world++) {
+    for (let world = 1; world <= WORLD_COUNT[instrument]; world++) {
       for (let rank = 1; rank <= 5; rank++) {
         const id = `${instrument}-${world}-${rank}`;
         if (!data.lessons.some((lesson) => lesson.id === id)) report(`Programme : leçon ${id} manquante`);
       }
     }
     const songs = data.charts.filter((chart) => chart.kind === 'song' && chart.instrument === instrument);
-    if (songs.length !== 5) report(`Programme : ${songs.length} chansons de ${instrument} au lieu de 5`);
+    if (songs.length !== SONG_COUNT) {
+      report(`Programme : ${songs.length} chansons de ${instrument} au lieu de ${SONG_COUNT}`);
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-import { GRACE_CHORDS, JOIE_BRIDGE_START, JOIE_END, JOIE_THEME, strumQuarters } from '../melodies';
+import { GRACE_CHORDS, JOIE_BRIDGE_START, JOIE_END, JOIE_THEME, JOY, octaveDown, strumQuarters } from '../melodies';
 import { ORIGINS } from '../origins';
 import { strings } from '../unit';
 import { song } from './song';
@@ -18,6 +18,9 @@ const SAINTS = [
 ].join(' | ');
 
 export const guitarSongs = [
+  song('guitar', 'joy-to-the-world', 'Joy to the World', ORIGINS.joy, { bpm: 92, difficulty: 3 }, [
+    strings(octaveDown(JOY)),
+  ]),
   song('guitar', 'au-clair-de-la-lune', 'Au clair de la lune', ORIGINS.clair, { bpm: 80, difficulty: 2 }, [
     strings(`${CLAIR_C} | ${CLAIR_C} | ${CLAIR_C_MIDDLE} | ${CLAIR_C}`),
   ]),

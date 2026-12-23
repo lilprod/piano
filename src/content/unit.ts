@@ -30,25 +30,28 @@ export interface UnitSpec {
   teaches?: Teaches;
 }
 
-const BPM = [60, 72, 80, 80];
-const AID: AidLevel[] = ['full', 'partial', 'partial', 'score'];
-const CONCERT_AID: AidLevel[] = ['score', 'score', 'score', 'memory'];
+const BPM = [60, 72, 80, 80, 72, 80];
+const AID: AidLevel[] = ['full', 'partial', 'partial', 'score', 'score', 'score'];
+const CONCERT_AID: AidLevel[] = ['score', 'score', 'score', 'memory', 'memory', 'memory'];
 
 export const right = (bars: string): Voice => ({
   hand: 'right',
   fingers: { C4: 1, D4: 2, E4: 3, F4: 4, G4: 5 },
   bars,
 });
-/** Position de do à la main gauche ; les accords gardent le petit doigt ou le pouce aux mêmes places. */
+/** Position de do à la main gauche. */
 export const left = (bars: string): Voice => ({
   hand: 'left',
-  fingers: { B2: 5, C3: 5, D3: 4, E3: 3, F3: 2, G3: 1, A3: 1 },
+  fingers: { C3: 5, D3: 4, E3: 3, F3: 2, G3: 1 },
   bars,
 });
 const TRIADS = {
-  C: 'C3+E3+G3=C',
-  F: 'C3+F3+A3=F',
-  G: 'B2+D3+G3=G',
+  C: 'C3^5+E3^3+G3^1=C',
+  F: 'C3^5+F3^2+A3^1=F',
+  G: 'B2^5+D3^3+G3^1=G',
+  Am: 'C3^5+E3^3+A3^1=Am',
+  Dm: 'D3^5+F3^3+A3^1=Dm',
+  Em: 'B2^5+E3^2+G3^1=Em',
 };
 /** Accords plaqués à la main gauche, un par mesure à quatre temps : `triads('C F G C')`. */
 export const triads = (chords: string): Voice =>
@@ -58,6 +61,8 @@ export const triads = (chords: string): Voice =>
       .map((chord) => `${TRIADS[chord as keyof typeof TRIADS]}:4`)
       .join(' | '),
   );
+/** Gammes : aucun doigté par défaut, chaque note porte le sien (`C4/1`). */
+export const scale = (hand: 'left' | 'right', bars: string): Voice => ({ hand, bars });
 export const strings = (bars: string): Voice => ({ bars });
 
 export function unit(spec: UnitSpec): LessonUnit {
@@ -74,7 +79,7 @@ export function unit(spec: UnitSpec): LessonUnit {
       kind: 'exercise',
       bpm: BPM[level - 1] ?? 60,
       beatsPerBar: spec.beatsPerBar ?? 4,
-      difficulty: level as Chart['difficulty'],
+      difficulty: Math.min(level, 5) as Chart['difficulty'],
       voices: exercise.voices,
     }),
   );
@@ -91,6 +96,8 @@ export function unit(spec: UnitSpec): LessonUnit {
     ...(spec.gestures ?? []).map((gesture): LessonStep => ({ kind: 'gesture', ...gesture })),
     { kind: 'practice', chartId: first, mode: 'wait', speed: 1 },
     { kind: 'practice', chartId: first, mode: 'flow', speed: 0.7 },
+    // Mondes 5 et 6 : le second exercice (le motif musical) s'apprend aussi avant le défi.
+    ...(level >= 5 && last !== first ? [{ kind: 'practice', chartId: last, mode: 'wait', speed: 1 } as const] : []),
     { kind: 'challenge', chartId: last, aid: (isConcert ? CONCERT_AID : AID)[level - 1] ?? 'full' },
   ];
   return {
