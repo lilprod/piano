@@ -147,6 +147,17 @@ describe('rendu guitare', () => {
     expect(draw(0, 'memory').words()).toEqual(['1', '2', '3', '4', '5']);
   });
 
+  it('garde une tablature lisible sur une scène de 240 px', () => {
+    const target = setup();
+    target.renderer.resize(360, 240, 1);
+    target.reset();
+    target.renderer.draw(stateAt(0), 'full', new Set());
+    // Les six premiers textes « cordes » sont les noms à gauche de la tablature.
+    const names = target.texts.filter((entry) => entry.x === 17);
+    expect(names).toHaveLength(6);
+    expect(names[1].y - names[0].y).toBeGreaterThanOrEqual(14);
+  });
+
   it('jeu libre : manche seul', () => {
     const target = setup({}, null);
     target.reset();

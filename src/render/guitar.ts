@@ -33,8 +33,10 @@ export class GuitarRenderer extends CanvasRenderer {
     const fit = Math.min(12, Math.max(4, Math.floor(this.width / 56) - 1));
     const frets = Math.max(fit, highest);
     const room = Math.max(0, this.height - FRET_NUMBERS_HEIGHT);
+    // Avec un morceau, la tablature garde de quoi rester lisible même sur une scène basse.
+    const tabMinimum = Math.min(110, this.height * 0.5);
     const height = this.chart
-      ? Math.min(330, Math.max(this.height * 0.48, Math.min(264, this.height * 0.6)))
+      ? Math.min(330, room - tabMinimum, Math.max(this.height * 0.48, Math.min(264, this.height * 0.6)))
       : Math.min(384, room);
     this.neck = {
       top: room - height,
@@ -90,8 +92,8 @@ export class GuitarRenderer extends CanvasRenderer {
 
   private paintScrollingTab(ctx: Ctx, neck: Neck, state: EngineState | null, aid: AidLevel): void {
     const { theme } = this;
-    const header = 26;
-    const spacing = Math.max(1, Math.min(36, (neck.top - header - 20) / 5));
+    const header = Math.min(26, neck.top * 0.2);
+    const spacing = Math.max(1, Math.min(36, (neck.top - header - 10) / 5));
     const top = header + Math.max(0, (neck.top - header - spacing * 5) / 2);
     const lineY = (string: number) => top + (string - 1) * spacing;
     const playX = LABEL_WIDTH + Math.max(28, this.width * 0.12);
@@ -274,8 +276,11 @@ export class GuitarRenderer extends CanvasRenderer {
     }
     if (!labels) return;
     ctx.fillStyle = theme.stageText;
+    // Au-dessus de la corde ; dessus quand les rangées sont trop serrées.
+    const lift = neck.rowHeight >= 30 ? neck.rowHeight * 0.22 : 0;
+    ctx.font = this.font(Math.min(12, neck.rowHeight * 0.65));
     OPEN_STRINGS.forEach((midi, index) => {
-      ctx.fillText(noteName(midi, this.noteNames), centerX(neck, 0), stringY(neck, index + 1) - neck.rowHeight * 0.22);
+      ctx.fillText(noteName(midi, this.noteNames), centerX(neck, 0), stringY(neck, index + 1) - lift);
     });
   }
 
@@ -321,9 +326,9 @@ export class GuitarRenderer extends CanvasRenderer {
     });
     for (let string = 1; string <= 6; string += 1) {
       if (played.has(string)) continue;
-      // Sous la corde, pour ne pas recouvrir son nom.
-      const y = stringY(neck, string) + neck.rowHeight * 0.2;
-      judgementMark(ctx, 'miss', centerX(neck, 0), y, this.markerRadius(neck) * 0.5, this.theme.stageText);
+      // À côté du nom de la corde, pour ne pas le recouvrir.
+      const x = centerX(neck, 0) + neck.columnWidth * 0.32;
+      judgementMark(ctx, 'miss', x, stringY(neck, string), this.markerRadius(neck) * 0.5, this.theme.stageText);
     }
   }
 
