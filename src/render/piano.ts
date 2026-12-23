@@ -4,6 +4,7 @@ import { CanvasRenderer } from './base';
 import { keyAt, keyRange, layoutKeyboard, type Key, type KeyboardLayout } from './keyboard';
 import { dueNotes, recentResults } from './marks';
 import { noteName } from './names';
+import { paintStaffPage } from './staff';
 import { disc, handShape, judgementColor, judgementMark, line, roundedRect, type Ctx } from './shapes';
 
 /** Temps du morceau visibles au-dessus du clavier. */
@@ -33,13 +34,29 @@ export class PianoRenderer extends CanvasRenderer {
     const keyboard = this.keyboard;
     if (!keyboard) return;
     const falling = this.chart !== null && (aid === 'full' || aid === 'partial');
+    const score = this.chart !== null && aid === 'score';
     if (falling) this.paintFalling(ctx, keyboard, state, aid);
+    if (score) {
+      paintStaffPage({
+        ctx,
+        theme: this.theme,
+        timeline: this.timeline,
+        state,
+        barBeats: this.chart!.beatsPerBar,
+        width: this.width,
+        height: keyboard.top,
+        font: (size) => this.font(size),
+      });
+    }
     this.paintKeyboard(ctx, keyboard, aid, pressed);
     if (falling) {
       for (const note of dueNotes(this.timeline, state)) this.paintTarget(ctx, keyboard, note, aid);
     }
-    this.paintMarks(ctx, keyboard, state, aid);
-    this.countdown(ctx, state, this.width / 2, keyboard.top / 2, Math.min(96, keyboard.top * 0.3), this.theme.stageText);
+    // Sur la partition, les jugements sont écrits au-dessus de la portée.
+    if (!score) this.paintMarks(ctx, keyboard, state, aid);
+    // Sur la partition, le décompte reste en haut pour laisser lire les premières notes.
+    if (score) this.countdown(ctx, state, this.width / 2, 22, 32, this.theme.ink);
+    else this.countdown(ctx, state, this.width / 2, keyboard.top / 2, Math.min(96, keyboard.top * 0.3), this.theme.stageText);
   }
 
   private paintFalling(ctx: Ctx, keyboard: KeyboardLayout, state: EngineState | null, aid: AidLevel): void {

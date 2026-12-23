@@ -15,6 +15,7 @@ import {
 import { dueNotes, recentResults } from './marks';
 import { chordLabel, noteName } from './names';
 import { disc, judgementColor, judgementMark, line, roundedRect, type Ctx } from './shapes';
+import { paintTabPage } from './tabPage';
 
 /** Temps du morceau visibles après le repère de lecture. */
 const BEATS_AHEAD = 4;
@@ -63,12 +64,28 @@ export class GuitarRenderer extends CanvasRenderer {
     const neck = this.neck;
     if (!neck) return;
     const guided = this.chart !== null && (aid === 'full' || aid === 'partial');
+    const score = this.chart !== null && aid === 'score';
     if (guided) this.paintScrollingTab(ctx, neck, state, aid);
+    if (score) {
+      const page = {
+        ctx,
+        theme: this.theme,
+        timeline: this.timeline,
+        state,
+        barBeats: this.chart!.beatsPerBar,
+        width: this.width,
+        height: neck.top,
+        font: (size: number) => this.font(size),
+      };
+      paintTabPage(page, this.noteNames);
+    }
     this.paintNeck(ctx, neck, aid);
     if (guided) this.paintTargets(ctx, neck, state, aid);
     this.paintPressed(ctx, neck, state, pressed);
-    if (!guided) this.paintNeckMarks(ctx, neck, state, aid);
-    this.countdown(ctx, state, this.width / 2, neck.top / 2, Math.min(96, neck.top * 0.4), this.theme.stageText);
+    if (!guided && !score) this.paintNeckMarks(ctx, neck, state, aid);
+    // Sur la tablature fixe, le décompte reste en haut pour laisser lire les premières notes.
+    if (score) this.countdown(ctx, state, this.width / 2, 22, 32, this.theme.ink);
+    else this.countdown(ctx, state, this.width / 2, neck.top / 2, Math.min(96, neck.top * 0.4), this.theme.stageText);
   }
 
   private paintScrollingTab(ctx: Ctx, neck: Neck, state: EngineState | null, aid: AidLevel): void {
