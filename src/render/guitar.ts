@@ -1,0 +1,307 @@
+/** Guitare : tablature défilante (ou fixe) au-dessus du manche. */
+import type { AidLevel, ChartNote, EngineState } from '../contracts';
+import { CanvasRenderer } from './base';
+import {
+  OPEN_STRINGS,
+  centerX,
+  columnX,
+  lowestPosition,
+  positionAt,
+  positionOf,
+  stringY,
+  type Neck,
+  type Position,
+} from './fretboard';
+import { dueNotes, recentResults } from './marks';
+import { chordLabel, noteName } from './names';
+import { disc, judgementColor, judgementMark, line, roundedRect, type Ctx } from './shapes';
+
+/** Temps du morceau visibles après le repère de lecture. */
+const BEATS_AHEAD = 4;
+const FRET_NUMBERS_HEIGHT = 18;
+const LABEL_WIDTH = 34;
+const INLAYS = [3, 5, 7, 9, 12];
+
+export class GuitarRenderer extends CanvasRenderer {
+  private neck: Neck | null = null;
+  /** Dernière position touchée pour chaque hauteur : la même note existe sur plusieurs cordes. */
+  private touched = new Map<number, Position>();
+
+  protected layout(): void {
+    const highest = this.timeline.notes.reduce((max, note) => Math.max(max, positionOf(note)?.fret ?? 0), 0);
+    const fit = Math.min(12, Math.max(4, Math.floor(this.width / 56) - 1));
+    const frets = Math.max(fit, highest);
+    const room = Math.max(0, this.height - FRET_NUMBERS_HEIGHT);
+    const height = this.chart
+      ? Math.min(330, Math.max(this.height * 0.48, Math.min(264, this.height * 0.6)))
+      : Math.min(384, room);
+    this.neck = {
+      top: room - height,
+      width: this.width,
+      rowHeight: height / 6,
+      columnWidth: this.width / (frets + 1),
+      frets,
+      leftHanded: this.leftHanded,
+    };
+  }
+
+  protected locate(x: number, y: number): number | null {
+    const position = this.neck && positionAt(this.neck, x, y);
+    if (!position) return null;
+    const midi = OPEN_STRINGS[position.string - 1] + position.fret;
+    this.touched.set(midi, position);
+    return midi;
+  }
+
+  override destroy(): void {
+    super.destroy();
+    this.touched.clear();
+    this.neck = null;
+  }
+
+  protected paint(ctx: Ctx, state: EngineState | null, aid: AidLevel, pressed: ReadonlySet<number>): void {
+    const neck = this.neck;
+    if (!neck) return;
+    const guided = this.chart !== null && (aid === 'full' || aid === 'partial');
+    if (guided) this.paintScrollingTab(ctx, neck, state, aid);
+    this.paintNeck(ctx, neck, aid);
+    if (guided) this.paintTargets(ctx, neck, state, aid);
+    this.paintPressed(ctx, neck, state, pressed);
+    if (!guided) this.paintNeckMarks(ctx, neck, state, aid);
+    this.countdown(ctx, state, this.width / 2, neck.top / 2, Math.min(96, neck.top * 0.4), this.theme.stageText);
+  }
+
+  private paintScrollingTab(ctx: Ctx, neck: Neck, state: EngineState | null, aid: AidLevel): void {
+    const { theme } = this;
+    const header = 26;
+    const spacing = Math.max(1, Math.min(36, (neck.top - header - 20) / 5));
+    const top = header + Math.max(0, (neck.top - header - spacing * 5) / 2);
+    const lineY = (string: number) => top + (string - 1) * spacing;
+    const playX = LABEL_WIDTH + Math.max(28, this.width * 0.12);
+    const perBeat = (this.width - playX) / BEATS_AHEAD;
+    const radius = Math.max(5, Math.min(16, spacing * 0.48));
+    const beat = state?.beat ?? 0;
+    const xOf = (at: number) => playX + (at - beat) * perBeat;
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = theme.stageLine;
+    for (let string = 1; string <= 6; string += 1) line(ctx, LABEL_WIDTH, lineY(string), this.width, lineY(string));
+    const bar = this.chart?.beatsPerBar ?? 4;
+    for (let at = Math.ceil(beat / bar) * bar; xOf(at) < this.width; at += bar) {
+      // La barre précède la note du premier temps.
+      const x = xOf(at) - radius - 4;
+      if (x > LABEL_WIDTH) line(ctx, x, lineY(1), x, lineY(6));
+    }
+    ctx.strokeStyle = theme.hitLine;
+    ctx.lineWidth = 4;
+    line(ctx, playX, lineY(1) - radius, playX, lineY(6) + radius);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = theme.stageTextMuted;
+    ctx.font = this.font(Math.min(14, spacing * 0.8));
+    OPEN_STRINGS.forEach((midi, index) => {
+      ctx.fillText(noteName(midi, this.noteNames), LABEL_WIDTH / 2, lineY(index + 1));
+    });
+
+    const from = beat - (playX - LABEL_WIDTH) / perBeat;
+    const noteFont = this.font(radius * 1.25);
+    const chordFont = this.font(15);
+    let chordBeat = Number.NaN;
+    this.timeline.forEachIn(from, beat + BEATS_AHEAD, (note) => {
+      const position = positionOf(note);
+      if (!position) return;
+      const x = xOf(note.startBeat);
+      if (x < LABEL_WIDTH + radius) return;
+      const y = lineY(position.string);
+      const result = state?.results.get(note.id);
+
+      if (note.chord && note.startBeat !== chordBeat) {
+        chordBeat = note.startBeat;
+        ctx.font = chordFont;
+        ctx.fillStyle = theme.stageText;
+        ctx.fillText(chordLabel(note.chord, this.noteNames), x, lineY(1) - radius - 10);
+      }
+
+      ctx.globalAlpha = result ? 0.35 : 1;
+      const tail = note.durationBeats * perBeat - radius * 2 - 6;
+      if (tail > 0) {
+        ctx.globalAlpha *= 0.55;
+        ctx.fillStyle = theme.handRight;
+        ctx.fillRect(x + radius, y - radius * 0.25, tail, radius * 0.5);
+        ctx.globalAlpha = result ? 0.35 : 1;
+      }
+      disc(ctx, x, y, radius);
+      ctx.fillStyle = theme.handRight;
+      ctx.fill();
+      ctx.font = noteFont;
+      ctx.fillStyle = theme.onHand;
+      ctx.fillText(String(position.fret), x, y);
+      if (aid === 'full' && note.finger && radius >= 8) {
+        ctx.font = this.font(radius * 0.9);
+        ctx.fillStyle = theme.stageText;
+        ctx.fillText(`${note.finger}`, x + radius + 6, y - radius * 0.6);
+      }
+      ctx.globalAlpha = 1;
+    });
+
+    recentResults(this.timeline, state, (note, result) => {
+      const position = positionOf(note);
+      if (!position) return;
+      const x = playX - radius - 12;
+      const y = lineY(position.string);
+      disc(ctx, x, y, radius * 0.9);
+      ctx.fillStyle = theme.stageBg;
+      ctx.fill();
+      judgementMark(ctx, result.judgement, x, y, radius * 0.7, judgementColor(theme, result.judgement));
+    });
+  }
+
+  private paintNeck(ctx: Ctx, neck: Neck, aid: AidLevel): void {
+    const { theme } = this;
+    const height = neck.rowHeight * 6;
+    const nutX = columnX(neck, 0) + (neck.leftHanded ? 0 : neck.columnWidth);
+
+    ctx.fillStyle = theme.fretboard;
+    ctx.fillRect(0, neck.top, neck.width, height);
+    ctx.fillStyle = theme.stageLane;
+    ctx.fillRect(columnX(neck, 0), neck.top, neck.columnWidth, height);
+
+    ctx.fillStyle = theme.inlay;
+    ctx.globalAlpha = 0.35;
+    for (const fret of INLAYS) {
+      if (fret > neck.frets) break;
+      const dots = fret === 12 ? [2, 4] : [3];
+      for (const row of dots) {
+        disc(ctx, centerX(neck, fret), neck.top + row * neck.rowHeight, Math.min(8, neck.rowHeight * 0.25));
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = theme.fret;
+    ctx.lineWidth = 2;
+    for (let fret = 1; fret <= neck.frets; fret += 1) {
+      const x = columnX(neck, fret) + (neck.leftHanded ? 0 : neck.columnWidth);
+      line(ctx, x, neck.top, x, neck.top + height);
+    }
+    ctx.lineWidth = 7;
+    line(ctx, nutX, neck.top, nutX, neck.top + height);
+
+    ctx.strokeStyle = theme.string;
+    for (let string = 1; string <= 6; string += 1) {
+      // Les cordes graves sont plus épaisses, comme sur l'instrument.
+      ctx.lineWidth = 1 + (string - 1) * 0.6;
+      line(ctx, 0, stringY(neck, string), neck.width, stringY(neck, string));
+    }
+
+    const labels = this.chart === null || aid !== 'memory';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = this.font(12);
+    ctx.fillStyle = theme.stageTextMuted;
+    for (let fret = 1; fret <= neck.frets; fret += 1) {
+      ctx.fillText(String(fret), centerX(neck, fret), neck.top + height + FRET_NUMBERS_HEIGHT / 2);
+    }
+    if (!labels) return;
+    ctx.fillStyle = theme.stageText;
+    OPEN_STRINGS.forEach((midi, index) => {
+      ctx.fillText(noteName(midi, this.noteNames), centerX(neck, 0), stringY(neck, index + 1) - neck.rowHeight * 0.22);
+    });
+  }
+
+  private markerRadius(neck: Neck): number {
+    return Math.min(17, neck.rowHeight * 0.45, neck.columnWidth * 0.4);
+  }
+
+  private paintTargets(ctx: Ctx, neck: Neck, state: EngineState | null, aid: AidLevel): void {
+    const due = dueNotes(this.timeline, state);
+    const radius = this.markerRadius(neck);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const note of due) {
+      const position = positionOf(note);
+      if (!position || position.fret > neck.frets) continue;
+      const x = centerX(neck, position.fret);
+      const y = stringY(neck, position.string);
+      disc(ctx, x, y, radius);
+      ctx.fillStyle = this.theme.keyTarget;
+      ctx.fill();
+      ctx.strokeStyle = this.theme.stageText;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Corde à vide : le nom de la corde, que le repère recouvre ; sinon le doigt.
+      const label = position.fret === 0 ? noteName(note.midi, this.noteNames) : aid === 'full' && note.finger;
+      if (label) {
+        ctx.fillStyle = this.theme.keyLabel;
+        ctx.font = this.font(radius * (position.fret === 0 ? 0.85 : 1.3));
+        ctx.fillText(String(label), x, y);
+      }
+    }
+    this.paintMutedStrings(ctx, neck, due);
+  }
+
+  /** Accord attendu : une croix sur les cordes à ne pas jouer. */
+  private paintMutedStrings(ctx: Ctx, neck: Neck, due: ChartNote[]): void {
+    const first = due.find((note) => note.chord);
+    if (!first) return;
+    const played = new Set<number>();
+    this.timeline.forEachIn(first.startBeat, first.startBeat + 1e-3, (note) => {
+      const position = positionOf(note);
+      if (position && note.startBeat === first.startBeat) played.add(position.string);
+    });
+    for (let string = 1; string <= 6; string += 1) {
+      if (played.has(string)) continue;
+      judgementMark(ctx, 'miss', centerX(neck, 0), stringY(neck, string), this.markerRadius(neck) * 0.6, this.theme.stageText);
+    }
+  }
+
+  private pressedPosition(midi: number, neck: Neck, beat: number): Position | null {
+    const touched = this.touched.get(midi);
+    if (touched) return touched;
+    // Sinon la position demandée par le morceau à cet endroit, à défaut la plus proche du sillet.
+    const notes = this.timeline.notes;
+    for (let i = this.timeline.indexFrom(beat - 0.5); i < notes.length && notes[i].startBeat < beat + 1; i += 1) {
+      if (notes[i].midi === midi) return positionOf(notes[i]);
+    }
+    const lowest = lowestPosition(midi);
+    return lowest && lowest.fret <= neck.frets ? lowest : null;
+  }
+
+  private paintPressed(ctx: Ctx, neck: Neck, state: EngineState | null, pressed: ReadonlySet<number>): void {
+    const radius = this.markerRadius(neck);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const midi of pressed) {
+      const position = this.pressedPosition(midi, neck, state?.beat ?? 0);
+      if (!position || position.fret > neck.frets) continue;
+      const x = centerX(neck, position.fret);
+      const y = stringY(neck, position.string);
+      roundedRect(ctx, x - radius, y - radius, radius * 2, radius * 2, radius * 0.35);
+      ctx.fillStyle = this.theme.keyPressed;
+      ctx.fill();
+      ctx.strokeStyle = this.theme.stageText;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = this.theme.keyLabel;
+      ctx.font = this.font(radius * 0.85);
+      ctx.fillText(noteName(midi, this.noteNames), x, y);
+    }
+  }
+
+  /** Sans tablature défilante, les jugements s'affichent sur le manche. */
+  private paintNeckMarks(ctx: Ctx, neck: Neck, state: EngineState | null, aid: AidLevel): void {
+    recentResults(this.timeline, state, (note, result) => {
+      const position = positionOf(note);
+      // Sans notes à l'écran, signaler un raté reviendrait à montrer la note attendue.
+      if (!position || position.fret > neck.frets || (aid === 'memory' && result.judgement === 'miss')) return;
+      const r = this.markerRadius(neck) * 0.75;
+      const x = centerX(neck, position.fret);
+      const y = stringY(neck, position.string);
+      disc(ctx, x, y, r * 1.35);
+      ctx.fillStyle = this.theme.stageBg;
+      ctx.fill();
+      judgementMark(ctx, result.judgement, x, y, r, judgementColor(this.theme, result.judgement));
+    });
+  }
+}
