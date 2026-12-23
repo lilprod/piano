@@ -71,10 +71,12 @@ describe('validateur', () => {
         voices: [{ ...(instrument === 'piano' && { hand: 'left' as const }), bars }],
       });
     const guitar = song('guitar', 'Em:4');
-    expect(errorsAfter((d) => d.charts.push(guitar))).toContain('accord Em, pas encore enseigné');
-    const teach = (d: ContentData) => (d.teaches['guitar-1-1']!.chords = ['Em']);
-    expect(errorsAfter((d) => (teach(d), d.charts.push(guitar)))).toBe('');
-    expect(errorsAfter((d) => (teach(d), d.charts.push({ ...guitar, notes: guitar.notes.slice(1) })))).toContain(
+    const forget = (d: ContentData) => delete d.teaches['guitar-3-1']!.chords;
+    expect(errorsAfter((d) => (forget(d), d.charts.push(guitar)))).toContain(
+      'Chanson : guitar-song-essai utilise accord Em, pas encore enseigné',
+    );
+    expect(errorsAfter((d) => d.charts.push(guitar))).not.toContain('guitar-song-essai');
+    expect(errorsAfter((d) => d.charts.push({ ...guitar, notes: guitar.notes.slice(1) }))).toContain(
       'non conforme au schéma',
     );
     expect(errorsAfter((d) => d.charts.push(song('piano', 'C3+E3+A3=C:4')))).toContain('hauteurs non conformes');

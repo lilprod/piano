@@ -45,6 +45,19 @@ export const left = (bars: string): Voice => ({
   fingers: { B2: 5, C3: 5, D3: 4, E3: 3, F3: 2, G3: 1, A3: 1 },
   bars,
 });
+const TRIADS = {
+  C: 'C3+E3+G3=C',
+  F: 'C3+F3+A3=F',
+  G: 'B2+D3+G3=G',
+};
+/** Accords plaqués à la main gauche, un par mesure à quatre temps : `triads('C F G C')`. */
+export const triads = (chords: string): Voice =>
+  left(
+    chords
+      .split(' ')
+      .map((chord) => `${TRIADS[chord as keyof typeof TRIADS]}:4`)
+      .join(' | '),
+  );
 export const strings = (bars: string): Voice => ({ bars });
 
 export function unit(spec: UnitSpec): LessonUnit {

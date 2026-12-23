@@ -3,12 +3,14 @@ import { CHORD_SHAPES } from './chords';
 import { guitar1 } from './lessons/guitar-1';
 import { guitar2 } from './lessons/guitar-2';
 import { guitar3 } from './lessons/guitar-3';
+import { guitar4 } from './lessons/guitar-4';
 import { piano1 } from './lessons/piano-1';
 import { piano2 } from './lessons/piano-2';
 import { piano3 } from './lessons/piano-3';
+import { piano4 } from './lessons/piano-4';
 import type { ContentData, LessonUnit } from './types';
 
-const units: LessonUnit[] = [...piano1, ...piano2, ...piano3, ...guitar1, ...guitar2, ...guitar3];
+const units: LessonUnit[] = [...piano1, ...piano2, ...piano3, ...piano4, ...guitar1, ...guitar2, ...guitar3, ...guitar4];
 const songs: Chart[] = [];
 
 const WORLD_TITLES: Record<Instrument, string[]> = {
