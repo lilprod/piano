@@ -19,12 +19,12 @@ const AT = 0.3;
 const GUITAR_NAMES = Object.keys(GUITAR_CHORDS) as (keyof typeof GUITAR_CHORDS)[];
 const NAMES = Object.keys(CHORD_TONES) as ChordName[];
 
-/** Joue des accords, avec un bruit 20 dB plus bas. */
-function play(timbre: Timbre, strums: Strum[], duration: number, seed: number) {
+/** Joue des accords, avec un bruit 20 dB plus bas par défaut. */
+function play(timbre: Timbre, strums: Strum[], duration: number, seed: number, snr = 20) {
   const sampleRate = seed % 2 ? 44100 : 48000;
   const clean = synthStrums(sampleRate, duration, timbre, strums, seed);
   const reference = rms(clean, AT * sampleRate, (AT + 0.3) * sampleRate);
-  return track(addNoise(clean, reference, 20, seed % 3 ? 'white' : 'pink', seed), sampleRate);
+  return track(addNoise(clean, reference, snr, seed % 3 ? 'white' : 'pink', seed), sampleRate);
 }
 
 const trustedChords = (events: ReturnType<typeof track>) =>
@@ -132,6 +132,16 @@ describe('accords incertains ou absents', () => {
         if (events.some((event) => event.type === 'chord')) wrong.push(`${timbre} ${midi}`);
       }
     }
+    expect(wrong).toEqual([]);
+  });
+
+  it('ne complète pas un accord avec le bruit de la pièce (10 dB)', () => {
+    const wrong = [48, 50, 59, 60, 71].flatMap((midi) =>
+      [3, 6, 9].flatMap((seed) => {
+        const events = play('piano', [{ at: AT, midis: [midi], spread: 0 }], 0.9, seed, 10);
+        return trustedChords(events).map((chord) => `${midi} -> ${chord.name}`);
+      }),
+    );
     expect(wrong).toEqual([]);
   });
 

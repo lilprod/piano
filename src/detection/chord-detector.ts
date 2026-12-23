@@ -191,6 +191,8 @@ export function matchChord(
   const newTone = noteHeard ? NEW_TONE_AFTER_NOTE : NEW_TONE;
   const fresh = chroma.map((x, pitch) => Math.max(0, x - REMAINING * before[pitch]!));
   const everything = chroma.reduce((sum, x) => sum + x, 0);
+  // Le bruit se répartit sur les douze classes : il ne doit pas remplacer une note absente.
+  const floor = [...chroma].sort((a, b) => a - b)[5]!;
   let best: ChordEstimate = { name: 'C', confidence: 0 };
   if (fresh.reduce((sum, x) => sum + x, 0) < MIN_ATTACK * everything) return best;
   let highest = 0;
@@ -201,7 +203,7 @@ export function matchChord(
     const inside = tones.reduce((sum, x) => sum + x, 0);
     const total = inside + strangers.reduce((sum, x) => sum + x, 0);
     if (inside <= MIN_PRESENCE * everything) continue;
-    const complete = Math.min(1, Math.min(...tones) / total / MIN_TONE);
+    const complete = clamp01((Math.min(...tones) - floor) / total / MIN_TONE);
     const score = (inside / total) * complete;
     if (score <= highest) continue;
     highest = score;
