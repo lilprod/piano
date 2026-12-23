@@ -4,7 +4,7 @@ Apprendre le piano et la guitare en jouant.
 
 MusiQuest est une application web installable, en français, pour débutants dès 8 ans. Elle montre quoi jouer, écoute l'élève et lui répond tout de suite. **Son but : savoir jouer sur un vrai instrument, même sans l'application.**
 
-> **État : en développement.** La première leçon de piano et celle de guitare sont jouables. La progression n’est pas encore conservée, et les autres écrans sont provisoires. Les fonctions ci-dessous décrivent la première version prévue.
+> **État : en test.** Les 40 leçons, les 10 chansons et tous les écrans sont en place, et la progression est conservée. L’application n’a pas encore été validée sur un vrai piano ni une vraie guitare.
 
 ## Fonctions prévues
 
