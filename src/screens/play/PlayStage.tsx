@@ -86,7 +86,10 @@ export function PlayStage({
         if (element && element.textContent !== text) element.textContent = text;
       };
       set(combo.current, String(state.combo));
-      set(accuracy.current, `${Math.round(state.accuracy * 100)} %`);
+      // Le moteur compte aussi les notes à venir ; en jeu, on montre seulement celles déjà jugées.
+      const judged = state.results.size;
+      const soFar = judged ? Math.min(1, (state.accuracy * chart.notes.length) / judged) : null;
+      set(accuracy.current, soFar === null ? '–' : `${Math.round(soFar * 100)} %`);
 
       const beat = Math.floor(state.beat);
       const sounding = state.status === 'running' || state.status === 'countdown';
@@ -233,7 +236,7 @@ export function PlayStage({
               </div>
               <div>
                 <dt>{fr.stage.accuracy}</dt>
-                <dd ref={accuracy}>0 %</dd>
+                <dd ref={accuracy}>–</dd>
               </div>
             </dl>
           </>

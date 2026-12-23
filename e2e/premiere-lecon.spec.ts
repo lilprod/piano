@@ -120,6 +120,7 @@ test('piano numérique : du premier lancement aux étoiles', async ({ page }, in
 
   await jouerEnRythme(page, 'midi');
   await page.waitForTimeout(6500);
+  await expect(page.locator('.hud')).toContainText('100 %'); // sans compter les notes à venir
   await page.screenshot({ path: info.outputPath('defi-piano.png') });
   await expect(page.getByRole('img', { name: '3 étoiles sur 3' })).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText('Joué sur ton instrument')).toBeVisible();
