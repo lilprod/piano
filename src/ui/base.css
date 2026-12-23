@@ -84,7 +84,7 @@ a { color: var(--color-brass-ink); }
   color: var(--color-on-wood);
   border-color: var(--color-brass);
 }
-.panel-stage a { color: var(--color-on-wood); }
+.panel-stage a:not(.btn) { color: var(--color-on-wood); }
 
 .notice {
   display: flex;

@@ -70,7 +70,7 @@ export function StageCanvas({
   };
 
   return (
-    <div className="stage-box" ref={box}>
+    <div className={`stage-box stage-box-${instrument}`} ref={box}>
       <canvas
         ref={canvas}
         role="img"

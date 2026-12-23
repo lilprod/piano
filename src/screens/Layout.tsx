@@ -11,9 +11,10 @@ const NAV: (keyof typeof fr.nav)[] = ['home', 'adventure', 'songs', 'freePlay', 
 export default function Layout({ children }: { children: ReactNode }) {
   const { name, param } = useRoute();
   const load = useApp((s) => s.load);
+  const firstLaunch = useApp((s) => s.settings?.preferredSource === null);
   const previous = useRef(`${name}/${param ?? ''}`);
-  // En leçon, pas de menu : rien ne distrait du jeu.
-  const focused = name === 'lesson';
+  // En leçon et au premier lancement, pas de menu : une seule chose à faire.
+  const focused = name === 'lesson' || (name === 'home' && firstLaunch);
 
   useEffect(() => {
     void load();

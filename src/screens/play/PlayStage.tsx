@@ -64,7 +64,6 @@ export function PlayStage({
   const frame = useRef<((renderer: StageRenderer) => void) | null>(null);
   const combo = useRef<HTMLElement>(null);
   const accuracy = useRef<HTMLElement>(null);
-  const countdown = useRef<HTMLDivElement>(null);
   const beats = useRef<HTMLDivElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
 
@@ -88,7 +87,6 @@ export function PlayStage({
       };
       set(combo.current, String(state.combo));
       set(accuracy.current, `${Math.round(state.accuracy * 100)} %`);
-      set(countdown.current, state.status === 'countdown' && state.beat < 0 ? String(Math.ceil(-state.beat)) : '');
 
       const beat = Math.floor(state.beat);
       const sounding = state.status === 'running' || state.status === 'countdown';
@@ -256,10 +254,7 @@ export function PlayStage({
         {speed < 1 && <span className="chip">{fr.stage.speed(Math.round(speed * 100))}</span>}
       </div>
 
-      <div className="stage-frame">
-        <StageCanvas instrument={chart.instrument} chart={chart} label={fr.stage.stageLabel(chart.title)} frame={frame} />
-        <div className="countdown" ref={countdown} aria-hidden="true" />
-      </div>
+      <StageCanvas instrument={chart.instrument} chart={chart} label={fr.stage.stageLabel(chart.title)} frame={frame} />
 
       <p className="stage-status" role="status">
         <strong>{STATUS_TEXT[status]}</strong> {isVirtual(source) ? fr.stage.keyboardHint : fr.stage.realHint}

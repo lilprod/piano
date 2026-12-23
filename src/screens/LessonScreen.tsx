@@ -81,7 +81,8 @@ function Player({ lesson }: { lesson: Lesson }) {
   const following = lessons[lessons.findIndex((item) => item.id === lesson.id) + 1];
 
   const finish = (run: RunResult) => {
-    if (step.kind === 'challenge' && chart) {
+    // Étoiles et enregistrement : seulement le défi joué à vitesse normale.
+    if (step.kind === 'challenge' && currentSpeed === 1 && chart) {
       setResult(run);
       void record(run, chart);
     } else {
@@ -195,13 +196,20 @@ function Player({ lesson }: { lesson: Lesson }) {
           <Notice tone={practice.stars > 0 ? 'success' : 'warning'}>
             <p>
               <strong>{practice.stars > 0 ? fr.practice.great : fr.practice.almost}</strong>{' '}
-              {fr.practice.text(Math.round(practice.accuracy * 100))}
+              {fr.practice.text(Math.round(practice.accuracy * 100))}{' '}
+              {step.kind === 'challenge' && fr.practice.noStars}
             </p>
           </Notice>
           <div className="actions">
-            <Button variant="primary" onClick={advance} autoFocus>
-              {fr.common.continue}
-            </Button>
+            {step.kind === 'challenge' ? (
+              <Button variant="primary" onClick={() => restart(null)} autoFocus>
+                {fr.practice.challenge}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={advance} autoFocus>
+                {fr.common.continue}
+              </Button>
+            )}
             <Button onClick={() => restart(speed)}>{fr.practice.again}</Button>
             {currentSpeed > MIN_SPEED && (
               <Button onClick={() => restart(slowed(currentSpeed))}>{fr.practice.slower}</Button>

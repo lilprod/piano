@@ -196,6 +196,8 @@ export const fr = {
     text: (percent: number) => `Précision : ${percent} %.`,
     again: 'Encore une fois',
     slower: 'Plus lentement',
+    challenge: 'Tenter le défi',
+    noStars: 'Les étoiles se gagnent à vitesse normale.',
   },
   results: {
     title: ['Presque ! On ralentit ?', 'Réussi !', 'Très beau !', 'Magnifique !'],

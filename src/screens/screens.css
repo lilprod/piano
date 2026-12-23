@@ -39,12 +39,18 @@
 .top :focus-visible, .panel-stage :focus-visible { outline-color: var(--color-focus-on-dark); }
 
 .page { max-width: var(--size-content); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
-.page:focus { outline: none; }
+.page:focus, .page h2[tabindex='-1']:focus { outline: none; }
+.notice { text-align: left; }
+@media (max-width: 600px) {
+  .top nav { width: 100%; }
+  .top ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+  .top nav a { width: 100%; justify-content: center; padding: 0; }
+}
 .muted { color: var(--color-text-muted); }
 .eyebrow { margin-bottom: var(--space-1); color: var(--color-brass); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
 
-.speech { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-5); }
-.speech p { margin: 0; font-size: var(--font-size-lg); }
+.speech { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-bottom: var(--space-5); }
+.speech p { flex: 1 1 var(--size-card-min); margin: 0; font-size: var(--font-size-lg); }
 
 /* Premier lancement */
 .onboarding { display: grid; justify-items: start; }
@@ -132,7 +138,6 @@
 .beat-first { border-radius: 0; }
 .beat-on { background: var(--color-wood); scale: 1.5; }
 
-.stage-frame { position: relative; }
 .stage-box {
   height: clamp(var(--size-stage-min), 55vh, var(--size-stage-max));
   border: var(--border-width-thick) solid var(--color-wood);
@@ -141,6 +146,8 @@
   overflow: hidden;
 }
 .stage-explore .stage-box { height: var(--size-stage-min); }
+/* Guitare : des cordes assez larges au doigt, sans dépasser l'écran. */
+.stage .stage-box-guitar { height: clamp(var(--size-stage-min), 85vh, var(--size-stage-guitar)); }
 .stage-box canvas {
   display: block;
   width: 100%;
@@ -149,16 +156,6 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-.countdown {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  color: var(--color-stage-text);
-  font-family: var(--font-display);
-  font-size: calc(3 * var(--font-size-xxl));
 }
 .stage-status { margin: var(--space-2) 0 0; font-size: var(--font-size-sm); }
 .rotate-hint { display: none; color: var(--color-text-muted); }
