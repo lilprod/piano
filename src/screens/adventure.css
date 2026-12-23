@@ -1,0 +1,87 @@
+/* Aventure : chaque monde a sa lumière, ses leçons sont de grandes touches. */
+.page:has(.world-2) > .scene { --color-bg-lit: var(--color-wood-light); }
+.page:has(.world-3) > .scene { --color-bg-lit: var(--color-focus); }
+.page:has(.world-4) > .scene { --color-bg-lit: var(--color-curtain); }
+.page:has(.world-5) > .scene { --color-bg-lit: var(--color-success); }
+.page:has(.world-6) > .scene { --color-bg-lit: var(--color-brass-ink); }
+.page:has(.world-2, .world-3, .world-4, .world-5, .world-6) > .scene {
+  --light-spot: radial-gradient(ellipse 60% 75% at 50% 42%, var(--color-bg-lit), transparent 72%);
+}
+.adventure { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.adventure > h1 { font-size: var(--font-size-xl); }
+.ladder {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  margin: var(--space-7) 0 var(--space-5);
+  padding: var(--space-2) var(--space-2) 0;
+  list-style: none;
+  border-top: var(--space-2) solid var(--color-curtain);
+}
+.ladder li { position: relative; display: flex; flex: 1; min-width: 0; max-width: 10rem; }
+.ladder .mascot { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; width: 5rem; height: 5.4rem; margin-bottom: var(--space-4); z-index: 1; }
+.pad {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 15rem;
+  padding: var(--space-3) var(--space-2);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-key-white);
+  box-shadow: 0 var(--space-2) 0 var(--color-key-white-edge);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.pad { transition: translate var(--duration-fast) var(--ease-key), box-shadow var(--duration-fast) var(--ease-key); }
+a.pad:active { translate: 0 var(--key-travel); box-shadow: 0 1px 0 var(--color-key-white-edge); }
+@media (hover: hover) {
+  a.pad:hover { translate: 0 var(--border-width); }
+}
+.pad-number { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-text-muted); }
+.pad-title { font-family: var(--font-display); font-size: var(--font-size-md); line-height: var(--line-height-tight); }
+.pad-state { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-height: 3.5rem; justify-content: flex-end; font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
+.pad-stars { display: flex; align-items: center; gap: var(--space-1); }
+.pad .star, .song .star { width: 1.1rem; height: 1.1rem; animation: none; }
+.pad .star:nth-child(2), .song .star:nth-child(2) { width: 1.4rem; height: 1.4rem; margin: 0 -2px 2px; }
+.pad .star:not(.star-on), .song .star:not(.star-on) { fill: var(--color-surface-sunken); stroke: var(--color-border); }
+.pad-done { background: var(--color-brass); box-shadow: 0 var(--border-width) 0 var(--color-brass-strong); translate: 0 var(--key-travel); }
+.pad-done .pad-number { color: var(--color-on-brass); }
+.pad-done .star-on { fill: var(--color-surface); stroke: var(--color-brass-ink); }
+.pad-done .star:not(.star-on) { fill: var(--color-brass-strong); stroke: var(--color-brass-ink); }
+.pad-current { background: var(--color-brass-light); box-shadow: 0 var(--space-2) 0 var(--color-brass-strong), 0 0 var(--space-6) var(--color-brass); }
+.pad-locked { background: var(--color-surface-sunken); color: var(--color-text-muted); }
+.pad-concert { min-height: 17.5rem; background: var(--color-key-black); box-shadow: 0 var(--space-2) 0 var(--color-ebony-edge); border: 1px solid var(--color-ebony-line); color: var(--color-key-label-on-black); }
+.pad-concert .pad-number { color: var(--color-brass); font-size: var(--font-size-sm); }
+.pad-concert.pad-done, .pad-concert.pad-current { background: var(--color-ebony-hover); border-color: var(--color-brass); border-width: var(--border-width-thick); }
+.pad-concert.pad-done .pad-number, .pad-concert.pad-current .pad-number { color: var(--color-brass); }
+.adventure-hint { font-size: var(--font-size-sm); color: var(--color-on-bg-muted); }
+
+/* Petit écran : les mondes sur deux rangées égales, assez écartées pour les onglets enfoncés. */
+@media (max-width: 480px) {
+  .adventure .worlds { display: grid; grid-template-columns: repeat(3, auto); gap: var(--space-3) var(--space-2); }
+  .adventure .worlds a { justify-content: center; }
+}
+
+@media (max-width: 760px) {
+  .ladder { flex-direction: column; align-items: stretch; gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-4) 0 0; }
+  .ladder li { max-width: none; }
+  .pad, .pad-concert { min-height: 4.5rem; flex-direction: row; flex-wrap: wrap; justify-content: space-between; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-sm); text-align: left; }
+  .pad-number { width: 100%; }
+  .pad-title { flex: 1; min-width: 8rem; }
+  .pad-state { min-height: 0; }
+  .ladder .mascot { bottom: auto; top: 50%; left: auto; right: 6rem; translate: 0 -50%; width: 3rem; height: 3.3rem; margin: 0; pointer-events: none; }
+  /* Tic est posé sur la touche : le titre lui laisse sa place. */
+  .ladder .mascot + .pad .pad-title { padding-right: 3.5rem; }
+}
+
+.badges { margin-top: var(--space-4); }
+.badges h3 { margin-bottom: var(--space-2); color: var(--color-brass); }
+.badges ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.badges li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border: var(--border-width) solid var(--color-brass); border-radius: var(--radius-pill); font-size: var(--font-size-sm); }
+.badges p { font-size: var(--font-size-sm); }

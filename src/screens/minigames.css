@@ -1,0 +1,76 @@
+/* Mini-jeux : des affiches de tailles différentes, le défi du jour est la plus grande. */
+.games { display: flex; flex-direction: column; align-items: center; }
+.posters { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-5); width: 100%; margin: 0; padding: 0; list-style: none; }
+.poster { grid-column: span 3; display: flex; }
+.poster-defi { grid-column: 1 / -1; }
+.posters:has(.poster-accord) .poster:not(.poster-defi) { grid-column: span 2; }
+.poster a {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-4);
+  border: var(--border-width-thick) double var(--color-brass-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-paper);
+  color: var(--color-text);
+  text-align: center;
+  text-decoration: none;
+  transition: translate var(--duration-fast) var(--ease-key);
+}
+.poster a:focus-visible { outline-color: var(--color-focus-on-dark); }
+.poster a:active { translate: 0 var(--key-travel); }
+@media (hover: hover) {
+  .poster a:hover { translate: 0 calc(-1 * var(--space-1)); }
+}
+.poster h2 { margin-bottom: var(--space-2); }
+.poster p { margin: 0; font-size: var(--font-size-sm); }
+.poster-art { display: grid; place-items: center; height: 8rem; width: 100%; }
+.poster-art .art { height: 8rem; width: 100%; }
+.poster-art .mascot { height: 7rem; }
+.poster-defi .poster-art, .poster-defi .poster-art .art { height: 12rem; }
+.poster-defi h2 { font-size: var(--font-size-xxl); }
+.poster-chords { display: flex; gap: var(--space-2); font-family: var(--font-display); font-size: var(--font-size-xl); }
+.poster-chords span { white-space: nowrap; padding: var(--space-3) var(--space-2); border: var(--border-width) solid var(--color-wood); border-radius: var(--radius-key); }
+@media (max-width: 900px) {
+  .poster-chords { font-size: var(--font-size-md); gap: var(--space-1); }
+}
+@media (max-width: 760px) {
+  .posters .poster.poster.poster.poster { grid-column: 1 / -1; }
+}
+
+/* Trouve la note : des touches à nommer. */
+.ear { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding-block: var(--space-4); text-align: center; }
+.ear h2 { margin: 0; font-size: var(--font-size-lg); }
+.ear p { margin: 0; }
+.ear-feedback { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); }
+.ear-answers { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); padding-top: var(--space-2); border-top: var(--space-2) solid var(--color-curtain); }
+.ear-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 3.5rem;
+  height: 7rem;
+  margin-bottom: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-key-white);
+  box-shadow: 0 var(--space-2) 0 var(--color-key-white-edge);
+  color: var(--color-text);
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+}
+.ear-key:active:not(:disabled) { translate: 0 var(--key-travel); box-shadow: 0 1px 0 var(--color-key-white-edge); }
+.ear-key:disabled { cursor: default; }
+.ear-right { background: var(--color-brass); }
+.ear-wrong { background: var(--color-surface-sunken); border: var(--border-width) solid var(--color-danger); }
+@media (max-width: 420px) {
+  .ear-answers { gap: 2px; flex-wrap: nowrap; }
+  .ear-key { min-width: var(--size-target); padding-inline: 0; }
+}

@@ -1,18 +1,18 @@
 ---
 name: interface
-description: "Système de design, écrans, textes français et mascotte de MusiQuest, reliés aux services par les contrats."
+description: "Écrans et textes français de MusiQuest, construits avec les composants du designer et reliés aux services par les contrats."
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 effort: medium
 ---
 
-Tu construis tout ce que l'élève voit autour de la scène de jeu.
+Tu construis les écrans et leurs comportements autour de la scène de jeu.
 
 **À lire :** `src/contracts/index.ts`, `docs/PRODUIT.md`, `docs/DESIGN.md`.
-**Tes dossiers :** `src/ui/`, `src/screens/`, `src/i18n/`.
+**Tes dossiers :** `src/screens/`, `src/i18n/`. L'apparence appartient à `designer` : compose avec les composants et variables de `src/ui/`, suis `docs/DESIGN.md`, et demande dans ton rapport tout composant manquant.
 
 ## Ordre de travail
-1. Variables de design, composants de base, mascotte
+1. Variables de design, composants de base, mascotte (fait, repris par `designer`)
 2. Premier lancement → leçon → résultats. Arrêt et rapport
 3. Aventure, chansons, jeu libre, entraînement
 4. Mini-jeux, outils, réglages, export et import

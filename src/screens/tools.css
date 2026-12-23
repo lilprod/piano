@@ -1,0 +1,21 @@
+/* Outils : un grand instrument de mesure au centre. */
+.tools { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.tool { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: 100%; max-width: 40rem; }
+.tool p { margin-inline: auto; margin-bottom: 0; }
+.tool > .art { width: min(14rem, 60%); }
+.tool-tuner { width: 100%; }
+.tool-tuner .tuner-scale { width: min(22rem, 100%); height: auto; aspect-ratio: 2; margin-top: var(--space-4); }
+.tool-note { font-size: var(--font-size-sm); color: var(--color-on-bg-muted); }
+.metro-tic .mascot { width: var(--size-mascot-lg); height: var(--size-mascot-lg); }
+.metro-tic .mascot-arm { animation: none; transition: transform var(--duration-fast) var(--ease-key); }
+.metro-tic[data-side='left'] .mascot-arm { transform: rotate(-24deg); }
+.metro-tic[data-side='right'] .mascot-arm { transform: rotate(24deg); }
+.tool .tuner-note { margin: 0; }
+.tool-field { display: flex; align-items: center; justify-content: center; gap: var(--space-3); width: 100%; }
+.tool .steps { width: 100%; margin: 0; }
+.tool .steps .field select { color: var(--color-on-bg); }
+.tool-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.tool > .notice { width: 100%; margin: 0; }
+.tool .steps li { grid-template-columns: auto minmax(0, 1fr); }
+.tool .steps li > div { min-width: 0; }
+.tool .steps .field, .tool .steps select { max-width: 100%; }

@@ -86,6 +86,8 @@ export interface Tuner {
 export interface LatencyCalibrator {
   /** Renvoie la latence en millisecondes ; rejette si la mesure est trop instable. */
   measure(source: InputSource, deviceId?: string): Promise<number>;
+  /** Interrompt la mesure en cours ; sans effet sinon. */
+  cancel(): void;
   get(source: InputSource): number;
   set(source: InputSource, latencyMs: number): void;
 }
@@ -131,7 +133,7 @@ export interface Recorder {
 
 // ---------- Contenu (src/content) ----------
 
-export type ChordName = 'C' | 'F' | 'G' | 'D' | 'Em' | 'Am';
+export type ChordName = 'C' | 'F' | 'G' | 'D' | 'Em' | 'Am' | 'Dm';
 /** 1 = mi aigu, 6 = mi grave. */
 export type GuitarString = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -239,6 +241,8 @@ export interface RunResult {
   chartId: string;
   instrument: Instrument;
   context: PlayContext;
+  /** En mode wait, les étoiles ne comptent pas : le morceau attend l'élève. */
+  mode: RunOptions['mode'];
   aid: AidLevel;
   speed: number;
   accuracy: number;
@@ -264,11 +268,20 @@ export type RendererOptions = Partial<
 /** L'instrument est donné à la création, car `chart` est null en jeu libre. */
 export type CreateRenderer = (instrument: Instrument, options?: RendererOptions) => StageRenderer;
 
+export interface StageView {
+  /** Note la plus grave à montrer au piano (jeu libre sur petit écran) ; null = automatique. */
+  lowMidi?: number | null;
+  /** Passage répété, à mettre en évidence ; null = aucun. */
+  loop?: { fromBeat: number; toBeat: number } | null;
+}
+
 export interface StageRenderer {
   mount(canvas: HTMLCanvasElement, chart: Chart | null): void;
   /** Chart null et state null : jeu libre, seul l'instrument est dessiné. */
   draw(state: EngineState | null, aid: AidLevel, pressed: ReadonlySet<number>): void;
   resize(width: number, height: number, pixelRatio: number): void;
+  /** Réglages de vue ; un champ absent ne change rien. */
+  setView(view: StageView): void;
   /** Note sous un point du canvas, pour le jeu tactile. */
   hitTest(x: number, y: number): number | null;
   destroy(): void;
@@ -289,6 +302,7 @@ export interface Profile {
   level: number;
   streak: { days: number; lastDay: string | null; jokerUsedWeek: string | null };
   badges: string[];
+  /** Clé : identifiant de leçon, ou de chanson (étoiles seulement, sans completedAt). */
   lessons: Record<string, LessonProgress>;
 }
 
@@ -309,6 +323,8 @@ export interface RunReward {
 
 export interface ProgressStore {
   load(): Promise<{ profile: Profile; settings: Settings }>;
+  /** Faux si le stockage est indisponible : les progrès seront perdus. À lire après `load`. */
+  isPersistent(): boolean;
   setInstrument(instrument: Instrument): Promise<void>;
   /**
    * `chart` est le morceau joué : la révision y retrouve les notes ratées, même s'il n'est pas
