@@ -125,6 +125,12 @@ test('piano numérique : du premier lancement aux étoiles', async ({ page }, in
   await expect(page.getByRole('img', { name: '3 étoiles sur 3' })).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText('Joué sur ton instrument')).toBeVisible();
   await page.screenshot({ path: info.outputPath('resultat-piano.png'), fullPage: true });
+
+  // Les progrès survivent au rechargement : 100 XP de précision et 50 de première réussite.
+  await page.goto('/#/');
+  await page.reload();
+  await expect(page.getByText('150 XP')).toBeVisible();
+  await expect(page.getByText('Série : 1 jour')).toBeVisible();
   expect(erreurs).toEqual([]);
 });
 

@@ -318,6 +318,8 @@ export interface RunReward {
 
 export interface ProgressStore {
   load(): Promise<{ profile: Profile; settings: Settings }>;
+  /** Faux si le stockage est indisponible : les progrès seront perdus. À lire après `load`. */
+  isPersistent(): boolean;
   setInstrument(instrument: Instrument): Promise<void>;
   /**
    * `chart` est le morceau joué : la révision y retrouve les notes ratées, même s'il n'est pas

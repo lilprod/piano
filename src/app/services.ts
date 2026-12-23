@@ -21,7 +21,7 @@ import { createContentCatalog } from '../content';
 import { createLatencyCalibrator, createMicAdapter, createTuner } from '../detection';
 import { createGameEngine } from '../engine';
 import { createKeyboardAdapter, createMidiAdapter, createTouchAdapter } from '../input';
-import { createMockProgress } from '../mocks/progress';
+import { createProgressStore } from '../progress';
 import { createRenderer } from '../render';
 
 export interface Services {
@@ -45,6 +45,7 @@ export interface Services {
 }
 
 const audio = createAudioOutput();
+const content = createContentCatalog();
 const calibrator = createLatencyCalibrator();
 
 export const services: Services = {
@@ -59,8 +60,8 @@ export const services: Services = {
   audio,
   metronome: createMetronome(audio),
   recorder: createRecorder(audio),
-  content: createContentCatalog(),
-  progress: createMockProgress(),
+  content,
+  progress: createProgressStore(content),
   createEngine: createGameEngine,
   createRenderer,
 };

@@ -24,6 +24,7 @@ export function createMockProgress(): ProgressStore {
 
   return {
     load: async () => structuredClone({ profile, settings }),
+    isPersistent: () => false,
     setInstrument: async (instrument) => {
       profile.instrument = instrument;
     },
