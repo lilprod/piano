@@ -16,6 +16,7 @@
 - Une note jouée valide au plus une note attendue : la plus proche dans le temps, de même hauteur, non encore jugée.
 - Un accord détecté au micro (`ChordEvent`) valide ensemble toutes les notes du groupe. Il compte alors pour chacune.
 - Une note jouée en trop casse le combo. Hors micro, au-delà d'une tolérance de 10 % des notes attendues (arrondie au-dessus), chaque note en trop compte comme une note attendue de poids nul. Au micro, la précision ne baisse pas : la détection peut inventer des notes.
+- En attente, rejouer une note déjà validée du groupe en cours est ignoré : on peut reprendre tout l'accord.
 - Micro, confiance < 0,6 : ignorer l'événement, sans pénalité.
 - Mode attente : le temps s'arrête à la note attendue ; le jugement porte sur la note, pas sur le rythme (`perfect` si juste du premier coup, sinon `ok`).
 - Boucle : à chaque tour, les résultats du passage repartent à zéro.

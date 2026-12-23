@@ -35,6 +35,17 @@ test('bug 1 : un piano allumé après coup est trouvé tout seul', async ({ page
   expect(erreurs).toEqual([]);
 });
 
+test('jeu libre : les touches à l’écran marchent même sans le piano choisi', async ({ page }) => {
+  await installerPiano(page, false);
+  await jouerAuPiano(page);
+  await page.goto('/#/jeu-libre');
+  await expect(page.getByText('Aucun piano branché')).toBeVisible();
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.locator('canvas').click({ position: { x: 40, y: 150 } });
+  await page.getByRole('button', { name: 'Arrêter l’enregistrement' }).click();
+  await expect(page.locator('.takes li')).toHaveCount(1);
+});
+
 test('bug 2 : « Reprendre » attend le retour du piano', async ({ page }) => {
   await installerPiano(page);
   await jouerAuPiano(page);

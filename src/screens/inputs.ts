@@ -14,11 +14,11 @@ export function connect(
   source: InputSource,
   onEvent: (event: PlayerEvent) => void,
   onError: (error: InputError) => void = () => {},
-  /** Ajoute l'écran et le clavier à un vrai instrument : exploration seulement, jamais en partie. */
+  /** Ajoute l'écran et le clavier, même si l'instrument manque : exploration seulement, jamais en partie. */
   withScreen = false,
 ): Connection {
   const screen: InputSource[] = ['touch', 'keyboard'];
-  const sources: InputSource[] = isVirtual(source) ? screen : withScreen ? [source, ...screen] : [source];
+  const sources: InputSource[] = isVirtual(source) ? screen : withScreen ? [...screen, source] : [source];
   const adapters = sources.map((name) => services.inputs[name]);
   let unsubscribe: (() => void)[] = [];
   /** Change à chaque arrêt : un démarrage dépassé ne doit plus rien ouvrir. */
@@ -43,7 +43,10 @@ export function connect(
           await adapter.start(deviceId);
         }
       } catch (error) {
-        if (current === generation) stop();
+        if (current === generation) {
+          if (withScreen && !isVirtual(source)) services.inputs[source].stop();
+          else stop();
+        }
         throw toInputError(error);
       }
     },

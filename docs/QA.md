@@ -4,6 +4,7 @@ Vérification de la phase 3, sur le build de production, dans Chromium sous Linu
 **Aucun bug bloquant.** Aucune erreur console sur les parcours joués.
 
 ## Bugs
+**Les bugs 1 à 7 sont corrigés**, comme le point à arbitrer (les notes en trop baissent la précision, sauf au micro). Bugs 3 et 6 : corrigés sans test ni nouvel essai.
 
 ### 1. Piano allumé après l'ouverture de la page : l'app ne l'écoute pas
 - **Gravité :** gênant
@@ -83,7 +84,7 @@ Vérification de la phase 3, sur le build de production, dans Chromium sous Linu
 ## Tests automatiques
 `npm run e2e` : `parcours-complet.spec.ts` (contenu entier), `modes.spec.ts`, `premiere-lecon.spec.ts`, `routes.spec.ts`. Aides communes dans `e2e/aides.ts`.
 Les étoiles y sont obtenues avec une horloge `AudioContext` pilotée : ils prouvent les enchaînements, pas la précision du rythme en temps réel (couverte par `premiere-lecon.spec.ts` pour la première leçon).
-Les bugs ci-dessus n'ont pas de test dans la suite : en ajouter un avec chaque correction.
+Les bugs 1, 2, 5 et 7 ont leur test dans `debranchement.spec.ts` ; le bug 4 est couvert par les tests du rendu.
 
 ## À essayer par un humain sur un vrai instrument
 

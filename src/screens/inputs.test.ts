@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InputAdapter, InputSource } from '../contracts';
 
 const started: InputSource[] = [];
+const stopped: InputSource[] = [];
 
 vi.mock('../app/services', () => {
   const adapter = (source: InputSource): InputAdapter => ({
@@ -11,7 +12,9 @@ vi.mock('../app/services', () => {
     start: async () => {
       started.push(source);
     },
-    stop: () => {},
+    stop: () => {
+      stopped.push(source);
+    },
     subscribe: () => () => {},
     onError: () => () => {},
   });
@@ -39,11 +42,20 @@ describe('connect', () => {
     expect(started).toEqual(['midi']);
     started.length = 0;
     await connect('midi', () => {}, undefined, true).start();
-    expect(started).toEqual(['midi', 'touch', 'keyboard']);
+    expect(started).toEqual(['touch', 'keyboard', 'midi']);
   });
 
   it('rejette avec une InputError si l’entrée n’existe pas', async () => {
     await expect(connect('mic', () => {}).start()).rejects.toEqual({ code: 'unsupported' });
+  });
+
+  it('garde l’écran jouable à l’exploration quand l’instrument manque', async () => {
+    const connection = connect('mic', () => {}, undefined, true);
+    stopped.length = 0;
+    await expect(connection.start()).rejects.toEqual({ code: 'unsupported' });
+    expect(started).toEqual(['touch', 'keyboard']);
+    // L'arrêt initial touche tout le monde ; l'échec n'arrête ensuite que l'instrument.
+    expect(stopped).toEqual(['touch', 'keyboard', 'mic', 'mic']);
   });
 
   it('n’ouvre plus rien après un arrêt', async () => {
