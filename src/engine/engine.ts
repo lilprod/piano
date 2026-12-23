@@ -18,7 +18,16 @@ import type {
   RunOptions,
   RunResult,
 } from '../contracts';
-import { EPSILON, MIN_MIC_CONFIDENCE, WEIGHTS, contextOf, judge, starsFor, windowsFor } from './rules';
+import {
+  EPSILON,
+  MIN_MIC_CONFIDENCE,
+  WEIGHTS,
+  contextOf,
+  judge,
+  penalizedExtras,
+  starsFor,
+  windowsFor,
+} from './rules';
 
 export interface EngineConfig {
   /** Temps de décompte avant le morceau ; une mesure par défaut. */
@@ -346,8 +355,11 @@ export function createGameEngine(config: EngineConfig = {}): GameEngine {
         outcomes.push({ at: timeOfBeat(r, note.startBeat + shift) + deadline, hit: false });
       }
     });
+    let extras = 0;
     for (const extra of r.extras) {
-      if (extra.lap === lap) outcomes.push({ at: extra.at, hit: false });
+      if (extra.lap !== lap) continue;
+      extras += 1;
+      outcomes.push({ at: extra.at, hit: false });
     }
     outcomes.sort((a, b) => a.at - b.at || Number(a.hit) - Number(b.hit));
     let combo = 0;
@@ -356,11 +368,12 @@ export function createGameEngine(config: EngineConfig = {}): GameEngine {
       combo = outcome.hit ? combo + 1 : 0;
       maxCombo = Math.max(maxCombo, combo);
     }
+    const expected = r.notes.length + penalizedExtras(extras, r.notes.length, r.options.source);
     r.cache = {
       key,
       combo,
       maxCombo,
-      accuracy: r.notes.length ? weight / r.notes.length : 0,
+      accuracy: r.notes.length ? weight / expected : 0,
       results,
     };
     return r.cache;

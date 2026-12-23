@@ -13,6 +13,15 @@ export const WEIGHTS: Record<Judgement, number> = { perfect: 1, good: 0.9, ok: 0
 
 export const MIN_MIC_CONFIDENCE = 0.6;
 
+/**
+ * Notes en trop qui comptent comme des notes attendues de poids nul : celles au-delà de 10 % des
+ * notes attendues, arrondis au-dessus. Aucune au micro, dont la détection peut inventer des notes.
+ */
+export function penalizedExtras(extras: number, expected: number, source: InputSource): number {
+  // Division par 10 : 0.1 * 30 donnerait 3,0000000000000004, donc une tolérance de 4.
+  return source === 'mic' ? 0 : Math.max(0, extras - Math.ceil(expected / 10));
+}
+
 /** Tolérance d'arrondi des nombres flottants. */
 export const EPSILON = 1e-6;
 

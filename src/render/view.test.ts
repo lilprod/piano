@@ -259,3 +259,50 @@ describe('tablature défilante', () => {
     for (const { args } of dots) expect(args[1] + args[2]).toBeLessThanOrEqual(neckTop);
   });
 });
+
+describe('note jouée hors du clavier affiché', () => {
+  // 1920 px : 22 touches blanches, de do3 (48) à do6 (84).
+  const free = (pressed: number[], lowMidi: number | null = null) => {
+    const { renderer, paint } = setup('piano', null, 1920, 400);
+    renderer.setView({ lowMidi });
+    const { texts, log } = paint(null, 'full', pressed);
+    return { texts: texts.filter((entry) => entry.y < 120), log };
+  };
+
+  it('signale le bord et le nom en jeu libre', () => {
+    expect(free([24]).texts).toMatchObject([{ text: 'Do' }]);
+    expect(free([24]).texts[0].x).toBeLessThan(100);
+    expect(free([100]).texts).toMatchObject([{ text: 'Mi' }]);
+    expect(free([100]).texts[0].x).toBeGreaterThan(1820);
+    expect(free([]).texts).toEqual([]);
+    expect(free([48, 60, 84]).texts).toEqual([]);
+  });
+
+  it('dessine une flèche tournée vers le bord', () => {
+    const arrowTip = (midi: number) => {
+      const xs = free([midi]).log.filter((call) => call.name === 'lineTo').map((call) => call.args[0]);
+      return [Math.min(...xs), Math.max(...xs)];
+    };
+    expect(arrowTip(24)[0]).toBe(12);
+    expect(arrowTip(100)[1]).toBe(1920 - 12);
+  });
+
+  it('réunit les noms par côté, sans répétition', () => {
+    const { texts } = free([24, 36, 38, 97, 99]);
+    expect(texts.map((entry) => entry.text).sort()).toEqual(['Do Ré', 'Do♯ Ré♯']);
+  });
+
+  it('signale aussi la touche noire juste au-delà du clavier, et suit la vue', () => {
+    expect(free([85]).texts).toMatchObject([{ text: 'Do♯' }]);
+    expect(free([46]).texts).toMatchObject([{ text: 'La♯' }]);
+    expect(free([60], 72).texts).toMatchObject([{ text: 'Do' }]);
+  });
+
+  it.each(['full', 'partial', 'score', 'memory'] as const)('s’affiche aussi en partie, aide %s', (aid) => {
+    const { paint } = setup('piano', piano, 360, 600);
+    const state = stateAt(0.5);
+    const before = paint(state, aid).words().filter((word) => word === 'Si').length;
+    const after = paint(state, aid, [23]).texts.filter((entry) => entry.text === 'Si');
+    expect(after).toHaveLength(before + 1);
+  });
+});

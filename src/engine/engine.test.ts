@@ -167,7 +167,7 @@ describe('déroulement', () => {
     expect(engine.tick(ZERO + 0.5)).toMatchObject({ combo: 1 });
   });
 
-  it('une note en trop casse le combo sans baisser la précision', () => {
+  it('une note en trop isolée casse le combo sans baisser la précision', () => {
     const engine = engineFor(chart);
     engine.handle(on(60, ZERO));
     engine.handle(on(71, ZERO + 0.5));
@@ -390,6 +390,115 @@ describe('accord reçu en notes séparées', () => {
   });
 });
 
+describe('notes en trop', () => {
+  /** Une note par temps, toutes sur le do central. */
+  const dos = (count: number) => chartOf(Array.from({ length: count }, (_, i): Spec => [i, 60]));
+  const keyboard = Array.from({ length: 25 }, (_, i) => 48 + i);
+
+  /** Joue chaque note à l'heure, avec en plus les touches données. */
+  function play(
+    count: number,
+    extras: (i: number) => number[],
+    options: RunOptions = flow,
+  ) {
+    const engine = engineFor(dos(count), options);
+    for (let i = 0; i < count; i += 1) {
+      for (const midi of [60, ...extras(i)]) engine.handle(on(midi, ZERO + i, options.source));
+    }
+    engine.tick(ZERO + count + 2);
+    return engine.result()!;
+  }
+  const faults = (n: number) => (i: number) => (i < n ? [71] : []);
+
+  it.each([
+    ['flux', flow],
+    ['attente', wait],
+  ])('en %s, un jeu propre ne change pas', (_, options) => {
+    expect(play(20, () => [], options)).toMatchObject({ accuracy: 1, stars: 3, maxCombo: 20 });
+  });
+
+  it.each([
+    ['flux', flow],
+    ['attente', wait],
+  ])('en %s, tolère 10 %% arrondis au-dessus, puis compte chaque note en trop', (_, options) => {
+    const accuracy = (count: number, extras: number) => play(count, faults(extras), options).accuracy;
+    // En attente, une faute rétrograde aussi la note attendue : de « perfect » à « ok » (0,6).
+    const weight = (count: number, extras: number) => (options.mode === 'wait' ? count - 0.4 * extras : count);
+    expect(accuracy(10, 1)).toBeCloseTo(weight(10, 1) / 10, 9);
+    expect(accuracy(10, 2)).toBeCloseTo(weight(10, 2) / 11, 9);
+    expect(accuracy(15, 2)).toBeCloseTo(weight(15, 2) / 15, 9);
+    expect(accuracy(20, 2)).toBeCloseTo(weight(20, 2) / 20, 9);
+    expect(accuracy(30, 3)).toBeCloseTo(weight(30, 3) / 30, 9);
+    expect(accuracy(30, 5)).toBeCloseTo(weight(30, 5) / 32, 9);
+    expect(play(20, faults(2), options).stars).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each([
+    ['flux', flow],
+    ['attente', wait],
+  ])('en %s, taper les touches en rythme ne rapporte aucune étoile', (_, options) => {
+    for (const count of [4, 10, 32]) {
+      // Tout le clavier à chaque temps, puis seulement la bonne touche et sa voisine.
+      const all = play(count, () => keyboard.filter((midi) => midi !== 60), options);
+      expect(all.stars).toBe(0);
+      expect(all.accuracy).toBeLessThan(0.1);
+      expect(play(count, () => [62], options).stars).toBe(0);
+    }
+  });
+
+  it.each([
+    ['flux', flow],
+    ['attente', wait],
+  ])('en %s, le micro est exempté', (_, options) => {
+    const result = play(10, () => keyboard.filter((midi) => midi !== 60), { ...options, source: 'mic' });
+    expect(result.accuracy).toBeGreaterThanOrEqual(options.mode === 'wait' ? 0.6 : 1);
+    expect(result.maxCombo).toBeLessThan(10);
+  });
+
+  it('les essais du décompte et les événements ignorés ne comptent pas', () => {
+    const engine = engineFor(chartOf([[0, 40, 'Em'], [0, 47, 'Em']]), { ...flow, source: 'touch' });
+    for (let i = 0; i < 10; i += 1) engine.handle(on(71, START + 1 + i * 0.1, 'touch'));
+    engine.handle(chordEvent('Em', ZERO, 'touch'));
+    // Reprises d'un accord déjà validé.
+    for (let i = 0; i < 5; i += 1) {
+      engine.handle(chordEvent('Em', ZERO + 0.01 * i, 'touch'));
+      engine.handle(on(40, ZERO + 0.01 * i, 'touch'));
+    }
+    engine.tick(ZERO + 5);
+    expect(engine.result()).toMatchObject({ accuracy: 1, maxCombo: 2 });
+
+    // Mode attente, bien trop en avance sur la note suivante : ignorées, sans pénalité.
+    const slow = engineFor(chartOf([[0, 60], [8, 62]]), wait);
+    slow.handle(on(60, ZERO));
+    for (let i = 0; i < 5; i += 1) slow.handle(on(62, ZERO + 1 + i * 0.1));
+    slow.handle(on(62, ZERO + 8));
+    slow.tick(ZERO + 20);
+    expect(slow.result()).toMatchObject({ accuracy: 1, maxCombo: 2 });
+  });
+
+  it.each([
+    ['flux', flow],
+    ['attente', wait],
+  ])('en boucle (%s), compte et tolère par tour', (_, options) => {
+    const engine = engineFor(dos(8), { ...options, loop: { fromBeat: 0, toBeat: 4 } });
+    const lap = (number: number, extras: number) => {
+      for (let i = 0; i < 4; i += 1) {
+        const time = ZERO + number * 4 + i;
+        engine.handle(on(60, time));
+        if (i < extras) engine.handle(on(71, time + 0.01));
+      }
+      return engine.tick(ZERO + number * 4 + 3.5).accuracy;
+    };
+    const clean = (extras: number) => (options.mode === 'wait' ? 4 - 0.4 * Math.min(extras, 3) : 4);
+    // Passage de 4 notes : une note en trop tolérée par tour.
+    expect(lap(0, 1)).toBeCloseTo(clean(1) / 4, 9);
+    const second = lap(1, 3);
+    expect(second).toBeLessThan(options.mode === 'wait' ? 0.65 : 0.67);
+    expect(lap(2, 0)).toBe(1);
+    expect(lap(3, 1)).toBeCloseTo(clean(1) / 4, 9);
+  });
+});
+
 describe('pause', () => {
   const chart = chartOf([[0, 60], [1, 62], [2, 64]]);
 
@@ -607,6 +716,8 @@ describe('rejouer les mêmes événements', () => {
     ['flux', { ...flow, source: 'mic' }],
     ['attente', { ...wait, source: 'mic' }],
     ['boucle', { ...flow, source: 'mic', loop: { fromBeat: 2, toBeat: 8 } }],
+    ['flux avec pénalité', flow],
+    ['boucle avec pénalité', { ...flow, loop: { fromBeat: 2, toBeat: 8 } }],
   ] as const)('même résultat en mode %s, quels que soient les tick et le retard', (_, options) => {
     for (let seed = 1; seed <= 15; seed += 1) {
       const events = performance(seed);

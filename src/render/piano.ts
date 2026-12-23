@@ -10,6 +10,8 @@ import { disc, judgementColor, judgementMark, line, repeatSign, roundedRect, tra
 
 /** Temps du morceau visibles au-dessus du clavier. */
 const BEATS_AHEAD = 4;
+/** Noms affichés au plus pour les notes jouées hors du clavier, de chaque côté. */
+const OFF_NAMES = 4;
 
 const handOf = (note: ChartNote): 'left' | 'right' => note.hand ?? (note.midi < 60 ? 'left' : 'right');
 
@@ -57,6 +59,7 @@ export class PianoRenderer extends CanvasRenderer {
     }
     // Sur la partition, les jugements sont écrits au-dessus de la portée.
     if (!score) this.paintMarks(ctx, keyboard, state, aid);
+    this.paintOffKeyboard(ctx, keyboard, pressed);
     // Sur la partition, le décompte reste en haut pour laisser lire les premières notes.
     if (score) this.countdown(ctx, state, this.width / 2, 22, 32, this.theme.ink);
     else this.countdown(ctx, state, this.width / 2, keyboard.top / 2, Math.min(96, keyboard.top * 0.3), this.theme.stageText);
@@ -232,6 +235,51 @@ export class PianoRenderer extends CanvasRenderer {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(note.finger), x, y);
+    }
+  }
+
+  /** Note jouée au-delà du clavier affiché : au bord, une flèche de ce côté et son nom. */
+  private paintOffKeyboard(ctx: Ctx, keyboard: KeyboardLayout, pressed: ReadonlySet<number>): void {
+    const off = [...pressed].filter((midi) => !keyboard.keys.has(midi)).sort((a, b) => a - b);
+    if (off.length === 0) return;
+    const first = keyboard.white[0].midi;
+    for (const side of [-1, 1] as const) {
+      const names = new Set(
+        off.filter((midi) => (midi < first) === (side < 0)).map((midi) => noteName(midi, this.noteNames)),
+      );
+      if (names.size === 0) continue;
+      const text = [...names].slice(0, OFF_NAMES).join(' ') + (names.size > OFF_NAMES ? ' …' : '');
+      const size = 18;
+      const arrow = 24;
+      // Largeur estimée : assez pour la police du jeu.
+      const width = Math.min(this.width - 8, arrow + text.length * size * 0.65 + 24);
+      const height = 34;
+      const x = side < 0 ? 4 : this.width - 4 - width;
+      const y = Math.max(4, keyboard.top - height - 6);
+      const middle = y + height / 2;
+
+      roundedRect(ctx, x, y, width, height, 8);
+      ctx.fillStyle = this.theme.keyPressed;
+      ctx.fill();
+      ctx.strokeStyle = this.theme.keyLabel;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // La flèche est du côté du bord et pointe vers lui.
+      const tip = side < 0 ? x + 8 : x + width - 8;
+      ctx.lineWidth = 4;
+      line(ctx, tip, middle, tip - side * arrow, middle);
+      ctx.beginPath();
+      ctx.moveTo(tip - side * 9, middle - 8);
+      ctx.lineTo(tip, middle);
+      ctx.lineTo(tip - side * 9, middle + 8);
+      ctx.stroke();
+
+      ctx.fillStyle = this.theme.keyLabel;
+      ctx.font = this.font(size);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + width / 2 - side * (arrow / 2 + 2), middle);
     }
   }
 
