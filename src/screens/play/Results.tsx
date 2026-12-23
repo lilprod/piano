@@ -14,6 +14,8 @@ export function Results({
   onReplay,
   onSlower,
   onNext,
+  replayLabel = fr.results.replay,
+  exit = { href: '#/', label: fr.common.home },
 }: {
   result: RunResult;
   save: SaveState;
@@ -21,6 +23,9 @@ export function Results({
   onReplay(): void;
   onSlower?: () => void;
   onNext?: () => void;
+  replayLabel?: string;
+  /** Où l'on va quand on a fini : l'accueil, ou la liste d'où l'on vient. */
+  exit?: { href: string; label: string };
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
@@ -83,8 +88,8 @@ export function Results({
         )}
         {/* Sans leçon suivante ouverte : on rentre si c'est réussi, on ralentit sinon. */}
         {passed && !onNext && save.status === 'saved' && (
-          <LinkButton href="#/" variant="primary">
-            {fr.common.home}
+          <LinkButton href={exit.href} variant="primary">
+            {exit.label}
           </LinkButton>
         )}
         {onSlower && (
@@ -93,11 +98,11 @@ export function Results({
           </Button>
         )}
         <Button variant={passed || onSlower ? 'default' : 'primary'} onClick={onReplay}>
-          {fr.results.replay}
+          {replayLabel}
         </Button>
         {(!passed || onNext || save.status !== 'saved') && (
-          <LinkButton href="#/" variant="quiet">
-            {fr.common.home}
+          <LinkButton href={exit.href} variant="quiet">
+            {exit.label}
           </LinkButton>
         )}
       </div>

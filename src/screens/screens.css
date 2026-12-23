@@ -368,3 +368,13 @@ main:not([class]) nav { display: none; }
 /* Curseurs et listes, sur le fond comme sur le papier. */
 .slider { flex: 1; min-width: 10rem; max-width: 20rem; height: var(--size-target); accent-color: var(--color-brass); cursor: pointer; }
 .panel .slider { accent-color: var(--color-success); }
+
+/* Accords de guitare à l'écran : un bouton par accord. */
+.chord-pad { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
+.chord-pad .btn { min-width: 5rem; min-height: var(--size-button); touch-action: none; }
+.chord-name { font-family: var(--font-display); font-weight: var(--font-weight-regular); font-size: var(--font-size-lg); }
+.chord-pad kbd { font: inherit; font-size: var(--font-size-xs); color: var(--color-on-bg-muted); }
+@media (max-width: 600px) {
+  .chord-pad .btn { min-width: 0; flex: 1; padding-inline: var(--space-2); }
+  .chord-pad kbd { display: none; }
+}

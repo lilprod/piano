@@ -1,0 +1,21 @@
+/* Chansons : un programme de concert sur papier. */
+.songs { display: flex; flex-direction: column; align-items: center; }
+.program { width: 100%; max-width: 44rem; }
+.program h2 { margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: var(--border-width-thick) double var(--color-border); text-align: center; font-size: var(--font-size-lg); }
+.program ol { margin: 0; padding: 0; list-style: none; }
+.program li + li { border-top: 1px solid var(--color-border-soft); }
+.page .program a.song { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: var(--space-8); padding: var(--space-3) var(--space-2); color: var(--color-text); text-decoration: none; }
+.song-title { flex: 1; min-width: 12rem; font-family: var(--font-display); font-size: var(--font-size-xl); line-height: var(--line-height-tight); }
+@media (hover: hover) {
+  .page .program a.song:hover { background: var(--color-surface-sunken); }
+}
+.difficulty { display: inline-flex; gap: 1px; }
+.note { width: 0.8rem; height: 1.4rem; fill: none; stroke: var(--color-border); stroke-width: 1.2; }
+.note-on { fill: var(--color-text); stroke: var(--color-text); }
+.program-review { margin-top: var(--space-4); text-align: center; }
+.program-review a { display: inline-flex; align-items: center; min-height: var(--size-target); }
+
+/* Entraînement : les réglages disparaissent pendant le jeu, la scène reprend la place. */
+.practice-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-3); }
+.practice-options output { min-width: 4ch; font-weight: var(--font-weight-bold); }
+.practice-options .slider { min-width: 8rem; max-width: 12rem; }

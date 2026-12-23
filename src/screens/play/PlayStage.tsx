@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { services } from '../../app/services';
 import type {
   AidLevel,
@@ -13,9 +13,12 @@ import type {
 } from '../../contracts';
 import { fr } from '../../i18n/fr';
 import { Button, Icon, Notice } from '../../ui';
+import { availableSources } from '../common/sources';
 import { InputErrorPanel } from '../InputErrorPanel';
 import { isVirtual } from '../inputs';
 import { useApp } from '../store';
+import { ChordPad } from './ChordPad';
+import { chartChords } from './chords';
 import { StageCanvas } from './StageCanvas';
 import { useNotes } from './useNotes';
 
@@ -40,6 +43,8 @@ export function PlayStage({
   aid,
   onFinish,
   onSkip,
+  loop,
+  onPlayingChange,
 }: {
   chart: Chart;
   mode: 'wait' | 'flow';
@@ -47,6 +52,10 @@ export function PlayStage({
   aid: AidLevel;
   onFinish(result: RunResult): void;
   onSkip?: () => void;
+  /** Passage répété : la partie ne finit pas seule, l'élève l'arrête. */
+  loop?: { fromBeat: number; toBeat: number };
+  /** Signale le début et la fin du jeu ; active aussi le bouton « Arrêter ». */
+  onPlayingChange?(playing: boolean): void;
 }) {
   const preferred = useApp((s) => s.settings?.preferredSource);
   const devices = useApp((s) => s.devices);
@@ -145,6 +154,11 @@ export function PlayStage({
   // Le clavier suit le bouton principal : Commencer, puis Pause ou Reprendre.
   const playing = status !== 'idle' && status !== 'finished';
   const paused = status === 'paused';
+  const report = useRef(onPlayingChange);
+  useEffect(() => {
+    report.current = onPlayingChange;
+  });
+  useEffect(() => report.current?.(playing), [playing]);
   useEffect(() => {
     primary.current?.focus({ preventScroll: true });
   }, [playing, paused]);
@@ -155,7 +169,7 @@ export function PlayStage({
       await services.audio.unlock();
       if (!(await start(devices[source]))) return;
       const next = services.createEngine();
-      next.start(chart, { mode, speed, aid, source }, now());
+      next.start(chart, { mode, speed, aid, source, loop }, now());
       engine.current = next;
       lastBeat.current = null;
       lastStatus.current = 'idle';
@@ -164,18 +178,23 @@ export function PlayStage({
     }
   };
 
-  const choose = (next: InputSource) => {
-    clearError();
-    // Changer d'entrée annule la partie : elle ne peut pas mélanger écran et vrai instrument.
+  const stop = () => {
     engine.current = null;
     lastStatus.current = 'idle';
     setStatus('idle');
+  };
+
+  const choose = (next: InputSource) => {
+    clearError();
+    // Changer d'entrée annule la partie : elle ne peut pas mélanger écran et vrai instrument.
+    stop();
     void useApp.getState().updateSettings({ preferredSource: next });
   };
 
-  const options = (['touch', 'midi', 'mic'] as const).filter(
-    (name) => name === 'touch' || services.inputs[name].isSupported(),
-  );
+  const options = availableSources();
+  const view = useMemo(() => ({ loop: loop ?? null }), [loop]);
+  // À l'écran, six cordes d'un coup sont impossibles au doigt : un bouton par accord.
+  const chords = useMemo(() => (chart.instrument === 'guitar' ? chartChords(chart) : []), [chart]);
 
   return (
     <div className="stage" data-status={status}>
@@ -222,6 +241,11 @@ export function PlayStage({
             <Button onClick={launch}>
               <Icon name="restart" /> {fr.stage.restart}
             </Button>
+            {onPlayingChange && (
+              <Button onClick={stop}>
+                <Icon name="close" /> {fr.stage.stop}
+              </Button>
+            )}
           </>
         )}
         {mode === 'flow' && (
@@ -253,7 +277,7 @@ export function PlayStage({
       </div>
 
       <div className="stage-set">
-        <StageCanvas instrument={chart.instrument} chart={chart} label={fr.stage.stageLabel(chart.title)} frame={frame} />
+        <StageCanvas instrument={chart.instrument} chart={chart} label={fr.stage.stageLabel(chart.title)} frame={frame} view={view} />
         {/* L'action du moment se trouve là où l'élève regarde déjà. */}
         {(!playing || paused) && (
           <div className="stage-cue">
@@ -269,6 +293,8 @@ export function PlayStage({
           </div>
         )}
       </div>
+
+      {isVirtual(source) && chords.length > 0 && <ChordPad chords={chords} />}
 
       <div className="stage-foot">
         <div>

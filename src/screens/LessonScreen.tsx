@@ -9,12 +9,12 @@ import { nextLesson, orderedLessons } from './lessons';
 import { ExploreStage } from './play/ExploreStage';
 import { Illustration } from './play/Illustration';
 import { PlayStage } from './play/PlayStage';
+import { PracticeEnd } from './play/PracticeEnd';
 import { Results, type SaveState } from './play/Results';
+import { MIN_SPEED, slowed } from './play/speed';
 import { useApp } from './store';
 import './screens.css';
 
-const MIN_SPEED = 0.5;
-const slowed = (speed: number) => Math.max(MIN_SPEED, Math.round((speed - 0.15) * 100) / 100);
 
 function stepTitle(step: LessonStep, lesson: Lesson): string {
   if (step.kind === 'practice') return step.mode === 'wait' ? fr.lesson.practiceWait : fr.lesson.practiceFlow;
@@ -186,31 +186,21 @@ function Player({ lesson }: { lesson: Lesson }) {
       )}
 
       {practice && (
-        <div className="state">
-          <Mascot mood={practice.stars > 0 ? 'happy' : 'cheer'} />
-          <div role="status">
-            <p className="display">{practice.stars > 0 ? fr.practice.great : fr.practice.almost}</p>
-            <p className="lead">
-              {fr.practice.text(Math.round(practice.accuracy * 100))}{' '}
-              {step.kind === 'challenge' && fr.practice.noStars}
-            </p>
-          </div>
-          <div className="actions">
-            {step.kind === 'challenge' ? (
-              <Button variant="primary" onClick={() => restart(null)} autoFocus>
-                {fr.practice.challenge}
-              </Button>
-            ) : (
-              <Button variant="primary" onClick={advance} autoFocus>
-                {fr.common.continue}
-              </Button>
-            )}
-            <Button onClick={() => restart(speed)}>{fr.practice.again}</Button>
-            {currentSpeed > MIN_SPEED && (
-              <Button onClick={() => restart(slowed(currentSpeed))}>{fr.practice.slower}</Button>
-            )}
-          </div>
-        </div>
+        <PracticeEnd result={practice} note={step.kind === 'challenge' ? fr.practice.noStars : undefined}>
+          {step.kind === 'challenge' ? (
+            <Button variant="primary" onClick={() => restart(null)} autoFocus>
+              {fr.practice.challenge}
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={advance} autoFocus>
+              {fr.common.continue}
+            </Button>
+          )}
+          <Button onClick={() => restart(speed)}>{fr.practice.again}</Button>
+          {currentSpeed > MIN_SPEED && (
+            <Button onClick={() => restart(slowed(currentSpeed))}>{fr.practice.slower}</Button>
+          )}
+        </PracticeEnd>
       )}
 
       {result && chart && (

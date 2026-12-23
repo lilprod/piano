@@ -1,6 +1,6 @@
 import { useEffect, useRef, type PointerEvent, type RefObject } from 'react';
 import { services } from '../../app/services';
-import type { Chart, Instrument, StageRenderer } from '../../contracts';
+import type { Chart, Instrument, StageRenderer, StageView } from '../../contracts';
 import { useApp } from '../store';
 
 /**
@@ -12,11 +12,14 @@ export function StageCanvas({
   chart,
   label,
   frame,
+  view,
 }: {
   instrument: Instrument;
   chart: Chart | null;
   label: string;
   frame: RefObject<((renderer: StageRenderer) => void) | null>;
+  /** Octave montrée, passage répété. À mémoriser par l'appelant. */
+  view?: StageView;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -27,12 +30,19 @@ export function StageCanvas({
   const noteNames = useApp((s) => s.settings?.noteNames);
   const reducedMotion = useApp((s) => s.settings?.reducedMotion);
 
+  const viewRef = useRef(view);
+  useEffect(() => {
+    viewRef.current = view;
+    if (view) renderer.current?.setView(view);
+  }, [view]);
+
   useEffect(() => {
     const element = canvas.current!;
     const container = box.current!;
     const held = fingers.current;
     const stage = services.createRenderer(instrument, { leftHanded, noteNames, reducedMotion });
     stage.mount(element, chart);
+    if (viewRef.current) stage.setView(viewRef.current);
     renderer.current = stage;
     const resize = () => stage.resize(container.clientWidth, container.clientHeight, window.devicePixelRatio || 1);
     const observer = new ResizeObserver(resize);

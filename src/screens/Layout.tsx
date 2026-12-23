@@ -13,8 +13,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   const load = useApp((s) => s.load);
   const firstLaunch = useApp((s) => s.settings?.preferredSource === null);
   const previous = useRef(`${name}/${param ?? ''}`);
-  // En leçon et au premier lancement, pas de menu : une seule chose à faire.
-  const focused = name === 'lesson' || (name === 'home' && firstLaunch);
+  // En jeu et au premier lancement, pas de menu : une seule chose à faire.
+  const playing = name === 'lesson' || (param !== undefined && (name === 'songs' || name === 'miniGames'));
+  const focused = playing || (name === 'home' && firstLaunch);
 
   useEffect(() => {
     void load();
@@ -46,8 +47,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       <button type="button" className="btn skip" onClick={() => document.getElementById('contenu')?.focus()}>
         {fr.app.skip}
       </button>
-      {/* En leçon, la barre de la leçon remplace l'en-tête : la scène garde toute la hauteur. */}
-      {name !== 'lesson' && (
+      {/* En jeu, la barre du jeu remplace l'en-tête : la scène garde toute la hauteur. */}
+      {!playing && (
         <header className="top">
           <a className="brand" href="#/">
             <img src="/icons/icon.svg" alt="" />
