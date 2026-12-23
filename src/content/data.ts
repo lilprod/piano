@@ -1,10 +1,12 @@
 import type { Chart, Instrument, World } from '../contracts';
 import { CHORD_SHAPES } from './chords';
 import { guitar1 } from './lessons/guitar-1';
+import { guitar2 } from './lessons/guitar-2';
 import { piano1 } from './lessons/piano-1';
+import { piano2 } from './lessons/piano-2';
 import type { ContentData, LessonUnit } from './types';
 
-const units: LessonUnit[] = [...piano1, ...guitar1];
+const units: LessonUnit[] = [...piano1, ...piano2, ...guitar1, ...guitar2];
 const songs: Chart[] = [];
 
 const WORLD_TITLES: Record<Instrument, string[]> = {
