@@ -17,6 +17,8 @@ const PEAK_RATIO = 0.9;
 const OCTAVE_RESIDUAL = 0.03;
 /** Le résidu à la période double doit être au moins ce nombre de fois plus faible. */
 const OCTAVE_RESIDUAL_RATIO = 2.5;
+/** Une fondamentale faible est un défaut du grave : au-dessus, la correction ferait des erreurs. */
+const OCTAVE_CHECK_BELOW = 500;
 
 const WINDOW_COMPENSATION = 0.6;
 
@@ -148,8 +150,9 @@ export class PitchDetector {
    */
   private fixOctave(chosen: number): number {
     const residual = 1 - this.peakValues[chosen]!;
-    if (residual < OCTAVE_RESIDUAL) return chosen;
     const target = 2 * this.peakLags[chosen]!;
+    const high = 2 * this.sampleRate > OCTAVE_CHECK_BELOW * target;
+    if (high || residual < OCTAVE_RESIDUAL) return chosen;
     for (let i = chosen + 1; i < this.peakLags.length; i++) {
       if (Math.abs(this.peakLags[i]! - target) > 0.04 * target) continue;
       const doubled = Math.max(0, 1 - this.peakValues[i]!);

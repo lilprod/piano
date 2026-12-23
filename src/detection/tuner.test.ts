@@ -46,6 +46,13 @@ describe('accordeur', () => {
     });
   }
 
+  it('lit aussi une note aiguë sans changer d’octave', () => {
+    for (const seed of [1, 2, 41, 42]) {
+      const signal = detuned(44100, 83, -45, 'guitar', seed);
+      expect(worstError(read(signal, 44100), 83, -45)).toBeLessThan(3);
+    }
+  });
+
   it('mesure la première harmonique malgré une corde très raide', () => {
     const signal = synthNote({
       sampleRate: 48000,
