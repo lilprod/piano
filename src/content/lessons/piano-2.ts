@@ -77,7 +77,7 @@ export const piano2: LessonUnit[] = [
     ],
     exercises: [
       { title: 'Le balancement', voices: [right('E4:1.5 D4:0.5 C4:2 | F4:1.5 E4:0.5 D4:2 | G4:1.5 F4:0.5 E4 D4 | C4:2 r:2')] },
-      { title: 'Le refrain caché', voices: [right('E4 E4 F4 G4 | G4 F4 E4 D4 | E4:1.5 D4:0.5 D4:2 | D4:1.5 C4:0.5 C4:2')] },
+      { title: 'Le refrain caché', origin: ORIGINS.joie, voices: [right('E4 E4 F4 G4 | G4 F4 E4 D4 | E4:1.5 D4:0.5 D4:2 | D4:1.5 C4:0.5 C4:2')] },
     ],
   }),
   unit({
