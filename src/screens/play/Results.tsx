@@ -81,16 +81,20 @@ export function Results({
             {fr.results.next}
           </Button>
         )}
-        {/* Sans leçon suivante ouverte : on rentre si c'est réussi, on rejoue sinon. */}
+        {/* Sans leçon suivante ouverte : on rentre si c'est réussi, on ralentit sinon. */}
         {passed && !onNext && save.status === 'saved' && (
           <LinkButton href="#/" variant="primary">
             {fr.common.home}
           </LinkButton>
         )}
-        <Button variant={passed ? 'default' : 'primary'} onClick={onReplay}>
+        {onSlower && (
+          <Button variant={passed ? 'default' : 'primary'} onClick={onSlower}>
+            {fr.results.slower}
+          </Button>
+        )}
+        <Button variant={passed || onSlower ? 'default' : 'primary'} onClick={onReplay}>
           {fr.results.replay}
         </Button>
-        {onSlower && <Button onClick={onSlower}>{fr.results.slower}</Button>}
         {(!passed || onNext || save.status !== 'saved') && (
           <LinkButton href="#/" variant="quiet">
             {fr.common.home}

@@ -94,7 +94,7 @@ main:not([class]) nav { display: none; }
 .marquee > p:not(.eyebrow) { font-size: var(--font-size-lg); margin-bottom: var(--space-5); }
 .hall-set { grid-area: set; position: relative; align-self: end; display: flex; align-items: flex-end; justify-content: center; }
 .hall-set .art { width: 100%; max-height: 58dvh; }
-.hall-set .mascot { position: absolute; right: -8%; bottom: -5%; width: 30%; height: auto; }
+.hall-set .mascot { position: absolute; right: -8%; bottom: -1.5%; width: 30%; height: auto; }
 .hall-switch { grid-area: switch; justify-self: start; }
 .art { display: block; overflow: visible; }
 
@@ -346,9 +346,11 @@ main:not([class]) nav { display: none; }
 /* Résultats : saluts au public. */
 .results { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-block: calc(var(--size-valance) + var(--space-3)) 0; text-align: center; }
 .results h2 { margin: var(--space-2) 0 var(--space-3); font-size: var(--font-size-hero); }
-.results > .mascot { width: var(--size-mascot-lg); height: clamp(6rem, 21dvh, var(--size-mascot-lg)); }
+.results > .mascot { width: var(--size-mascot-lg); height: clamp(5rem, 20dvh, var(--size-mascot-lg)); }
+.results > .mascot-cheer { height: clamp(5rem, 14dvh, var(--size-mascot)); }
+.results:has(.mascot-cheer) h2 { font-size: var(--font-size-xxl); }
 .results > .actions { justify-content: center; margin-top: var(--space-4); }
-.results-context { margin: var(--space-2) 0; }
+.results-context { max-width: 44rem; margin: var(--space-2) 0; }
 .fanfare { position: absolute; top: var(--space-6); left: 50%; width: min(50rem, 100%); translate: -50% 0; overflow: visible; pointer-events: none; }
 .fanfare-note { animation: lancer var(--duration-slow) var(--ease-pop) both; }
 @keyframes lancer { from { opacity: 0; transform: translateY(10rem) scale(0); } }
