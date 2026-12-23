@@ -114,6 +114,67 @@ export function synthNote(options: NoteOptions): Float32Array {
   return output;
 }
 
+/** Notes des accords de guitare, de la corde 6 à la corde 1 (docs/JEU_AUDIO.md). */
+export const GUITAR_CHORDS = {
+  C: [null, 48, 52, 55, 60, 64],
+  G: [43, 47, 50, 55, 59, 67],
+  D: [null, null, 50, 57, 62, 66],
+  Em: [40, 47, 52, 55, 59, 64],
+  Am: [null, 45, 52, 57, 60, 64],
+} as const satisfies Record<string, readonly (number | null)[]>;
+
+export interface Strum {
+  at: number;
+  /** Une hauteur par corde ; null = corde non jouée. Au piano : une hauteur par doigt. */
+  midis: readonly (number | null)[];
+  /** Temps entre la première et la dernière corde. */
+  spread: number;
+  /** De la corde aiguë à la corde grave. */
+  upward?: boolean;
+  releaseAt?: number;
+}
+
+/**
+ * Suite d'accords. Les cordes ont des forces et des accordages inégaux ; à la guitare, une corde
+ * rejouée coupe son ancien son.
+ */
+export function synthStrums(
+  sampleRate: number,
+  duration: number,
+  timbre: Timbre,
+  strums: Strum[],
+  seed = 1,
+): Float32Array {
+  const random = createRandom(seed);
+  const parts: { at: number; string: number; releaseAt?: number; midi: number }[] = [];
+  for (const { at, midis, spread, upward, releaseAt } of strums) {
+    const played = midis.flatMap((midi, string) => (midi === null ? [] : [{ midi, string }]));
+    if (upward) played.reverse();
+    played.forEach(({ midi, string }, i) => {
+      const start = at + (i * spread) / Math.max(1, played.length - 1);
+      if (timbre !== 'piano') {
+        const previous = parts.findLast((part) => part.string === string);
+        if (previous) previous.releaseAt = start - previous.at;
+      }
+      parts.push({ at: start, string, releaseAt, midi });
+    });
+  }
+  const signals = parts.map(({ at, midi, releaseAt }, i) => ({
+    at,
+    signal: synthNote({
+      sampleRate,
+      midi,
+      timbre,
+      releaseAt,
+      duration: duration - at,
+      amplitude: 0.12 * (0.5 + 0.5 * random()),
+      cents: 10 * (random() - 0.5),
+      seed: seed * 101 + i,
+    }),
+  }));
+  return mix(sampleRate, duration, signals);
+}
+
 /** Additionne des sons placés dans le temps. */
 export function mix(
   sampleRate: number,

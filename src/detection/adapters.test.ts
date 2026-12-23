@@ -113,6 +113,17 @@ describe('adaptateur micro', () => {
     expect(events).toHaveLength(2);
   });
 
+  it('transmet un accord, latence retranchée', async () => {
+    const mic = createMicAdapter(clock, { latencyMs: () => 100 });
+    const events: PlayerEvent[] = [];
+    mic.subscribe((event) => events.push(event));
+    await mic.start();
+    FakeNode.last.send([{ type: 'chord', name: 'Em', time: 5, confidence: 0.8 }]);
+    expect(events).toEqual([
+      { type: 'chord', name: 'Em', time: 4.9, confidence: 0.8, source: 'mic' },
+    ]);
+  });
+
   it('libère le micro à l’arrêt et relâche la note en cours', async () => {
     const mic = createMicAdapter(clock);
     const events: PlayerEvent[] = [];

@@ -78,7 +78,11 @@ describe('attaques entendues au micro', () => {
     // Même forme que `AudioOutput.click`.
     const click = new Float32Array(0.08 * sampleRate).map((_, i) => {
       const t = i / sampleRate;
-      return 0.01 * Math.min(t / 0.001, Math.exp(-(t - 0.001) / 0.012)) * Math.sin(2 * Math.PI * 1175 * t);
+      return (
+        0.01 *
+        Math.min(t / 0.001, Math.exp(-(t - 0.001) / 0.012)) *
+        Math.sin(2 * Math.PI * 1175 * t)
+      );
     });
     const note = synthNote({ sampleRate, midi: 60, timbre: 'piano', duration: 0.7 });
     for (const signal of [click, note]) {

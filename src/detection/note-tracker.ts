@@ -1,6 +1,8 @@
+import type { ChordName } from '../contracts';
+import { ChordDetector, matchChord, type ChordEstimate } from './chord-detector';
 import { Decimator } from './decimator';
-import { clamp01, frequencyToMidi } from './pitch';
-import { MAX_FREQUENCY, MIN_FREQUENCY, PitchDetector } from './pitch-detector';
+import { clamp01, frequencyToMidi, midiToFrequency } from './pitch';
+import { MAX_FREQUENCY, MIN_FREQUENCY, checkNote, PitchDetector } from './pitch-detector';
 import { SpectralFlux } from './spectral-flux';
 
 export interface TrackedNote {
@@ -11,6 +13,21 @@ export interface TrackedNote {
   velocity: number;
   confidence: number;
 }
+
+export interface TrackedChord {
+  type: 'chord';
+  name: ChordName;
+  /** Attaque de la première corde. */
+  time: number;
+  confidence: number;
+}
+
+export type TrackedEvent = TrackedNote | TrackedChord;
+
+/** En dessous, le moteur ignore un événement du micro (docs/JEU_AUDIO.md). */
+const TRUSTED = 0.6;
+/** Au-dessus, une note isolée sort sans attendre la recherche d'un accord. */
+const CLEAR_NOTE = 0.9;
 
 const SILENCE_DB = -100;
 /** Sous ce niveau (dB pleine échelle), rien n'est analysé. */
@@ -54,6 +71,15 @@ const RINGING_DROP_DB = 25;
 /** Un saut d'une harmonique à l'autre, sans attaque, vient de la résonance. */
 const HARMONIC_INTERVALS = new Set([12, 19, 24, 28, 31, 34, 36]);
 
+/** Accords : les attaques rapprochées de cette durée forment un seul geste (cordes grattées). */
+const STRUM_SECONDS = 0.25;
+/** Un accord annoncé absorbe encore ses dernières cordes pendant ce temps après la première. */
+const CHORD_TAIL_SECONDS = 0.3;
+/** Au-delà, l'accord resté incertain est annoncé tel quel. */
+const CHORD_PATIENCE_SECONDS = 0.35;
+/** Confiance minimale pour signaler un accord incertain. */
+const CHORD_HINT = 0.3;
+
 interface PendingAttack {
   sample: number;
   flux: number;
@@ -65,6 +91,18 @@ interface PendingAttack {
   pitches: number[];
   clarities: number[];
   shares: number[];
+}
+
+/** Un geste, depuis sa première attaque : note seule, ou accord ? */
+interface Gesture {
+  sample: number;
+  /** Une autre attaque a suivi de près. */
+  strummed: boolean;
+  /** Une note sûre a déjà été annoncée. */
+  noteSent: boolean;
+  chord: ChordEstimate | null;
+  /** Classes de hauteur qui résonnaient avant l'attaque ; calculé au tour suivant. */
+  before: Float64Array<ArrayBuffer> | null;
 }
 
 interface ActiveNote {
@@ -86,7 +124,8 @@ function median(values: number[]): number {
 }
 
 /**
- * Transforme un flux audio mono en notes seules : une attaque donne un « on », puis un « off ».
+ * Transforme un flux audio mono en notes seules (un « on » par attaque, puis un « off ») et en
+ * accords du catalogue. Une note sûre et isolée sort tout de suite ; l'accord demande 180 ms.
  * Pur : aucune horloge ni API du navigateur, le temps est fourni avec chaque bloc.
  *
  * L'attaque est repérée par la nouveauté du spectre et datée par la hausse de niveau. La hauteur
@@ -104,6 +143,8 @@ export class NoteTracker {
   private readonly ring: Float64Array;
   private readonly window: Float64Array;
   private readonly longWindow: Float64Array;
+  private readonly chordDetector: ChordDetector;
+  private readonly chordWindow: Float64Array;
   /** Nombre d'échantillons réduits reçus depuis le début. */
   private samples = 0;
   private readonly sliceSize: number;
@@ -124,7 +165,14 @@ export class NoteTracker {
   private change: { midi: number; sample: number; frames: number } | null = null;
   /** Notes jouées récemment, qui résonnent peut-être encore. */
   private ringing: { midi: number; until: number; peakDb: number }[] = [];
-  private events: TrackedNote[] = [];
+  private gesture: Gesture | null = null;
+  /** Début du dernier accord annoncé. */
+  private lastChord = -Infinity;
+  /** Notes gardées tant que le geste peut encore se révéler être un accord. */
+  private held: TrackedNote[] = [];
+  /** Note dont le « on » est sorti, mais pas encore le « off ». */
+  private announced: number | null = null;
+  private events: TrackedEvent[] = [];
   /** Instants des attaques repérées dans le dernier bloc, avec ou sans hauteur (calibration). */
   readonly attacks: number[] = [];
   /** Correspondance entre le compteur d'échantillons et l'horloge de l'appelant. */
@@ -141,12 +189,14 @@ export class NoteTracker {
     this.resonanceDetector = new PitchDetector(this.rate, 2 * size);
     this.window = new Float64Array(size);
     this.longWindow = new Float64Array(2 * size);
+    this.chordDetector = new ChordDetector(this.rate, 4 * size);
+    this.chordWindow = new Float64Array(4 * size);
     this.ring = new Float64Array(8 * size);
     this.sliceSize = Math.round(0.0027 * this.rate);
   }
 
   /** `blockTime` est l'instant du premier échantillon du bloc, en secondes. */
-  process(block: Float32Array, blockTime: number): TrackedNote[] {
+  process(block: Float32Array, blockTime: number): TrackedEvent[] {
     this.anchorSample = this.samples;
     this.anchorTime = blockTime;
     this.events = [];
@@ -166,8 +216,9 @@ export class NoteTracker {
     if (this.samples % this.sliceSize !== 0) return;
     this.endSlice();
     if (this.slices % 2 === 0) this.detectAttack();
-    // Décalé d'une tranche : les deux calculs ne tombent pas dans le même bloc audio.
+    // Décalés d'une tranche : les calculs ne tombent pas dans le même bloc audio.
     if (this.slices % 4 === 1) this.analysePitch();
+    if (this.slices % 16 === 3) this.analyseChord();
   }
 
   private endSlice(): void {
@@ -207,22 +258,92 @@ export class NoteTracker {
     const loud = this.levelDb > Math.max(MIN_LEVEL_DB, this.noiseDb! + START_ABOVE_NOISE_DB);
     const novel = loud && flux > ATTACK_FLUX;
     const stronger = this.pending && flux > STRONGER_ATTACK * this.pending.flux;
-    if (novel && (stronger || (!this.pending && !this.novel))) {
-      const sample = this.steepestRise();
-      this.attacks.push(this.timeOf(sample));
-      this.pending = {
-        sample,
-        flux,
-        peakDb: this.levelDb,
-        resonance: this.captureResonance(sample),
-        frames: 0,
-        pitches: [],
-        clarities: [],
-        shares: [],
-      };
-      this.change = null;
-    }
+    if (novel && (stronger || (!this.pending && !this.novel))) this.beginAttack(flux, !!stronger);
     this.novel = novel;
+  }
+
+  private beginAttack(flux: number, stronger: boolean): void {
+    const sample = this.steepestRise();
+    this.attacks.push(this.timeOf(sample));
+    // Dernières cordes d'un accord déjà reconnu.
+    if (sample - this.lastChord < CHORD_TAIL_SECONDS * this.rate) return;
+    this.extendGesture(sample, stronger);
+    this.pending = {
+      sample,
+      flux,
+      peakDb: this.levelDb,
+      resonance: this.captureResonance(sample),
+      frames: 0,
+      pitches: [],
+      clarities: [],
+      shares: [],
+    };
+    this.change = null;
+  }
+
+  private extendGesture(sample: number, stronger: boolean): void {
+    if (this.gesture && sample - this.gesture.sample > STRUM_SECONDS * this.rate) this.endGesture();
+    if (!this.gesture) {
+      this.gesture = { sample, strummed: false, noteSent: false, chord: null, before: null };
+    } else if (stronger && !this.gesture.noteSent) {
+      // La première attaque n'était qu'un bruit de doigt.
+      this.gesture.sample = sample;
+      this.gesture.before = null;
+    } else if (sample - this.gesture.sample > 0.01 * this.rate) {
+      this.gesture.strummed = true;
+    }
+  }
+
+  private analyseChord(): void {
+    const { gesture, chordDetector, chordWindow } = this;
+    if (!gesture) return;
+    if (!gesture.before) {
+      this.readWindow(chordWindow, gesture.sample - Math.round(0.004 * this.rate));
+      gesture.before = chordDetector.chroma(chordWindow);
+      return;
+    }
+    const age = this.samples - gesture.sample;
+    if (age < chordWindow.length + 0.004 * this.rate) return;
+    this.readWindow(chordWindow, this.samples);
+    const noteFound = gesture.noteSent || this.held.some((event) => event.confidence >= TRUSTED);
+    const chord = matchChord(chordDetector.chroma(chordWindow), gesture.before, gesture.noteSent);
+    if (chord.confidence > (gesture.chord?.confidence ?? 0)) gesture.chord = chord;
+    const settled =
+      chord.confidence >= TRUSTED ||
+      (noteFound && !gesture.strummed && chord.confidence < CHORD_HINT);
+    if (settled || age >= CHORD_PATIENCE_SECONDS * this.rate) this.endGesture();
+  }
+
+  /** Tranche entre l'accord et les notes gardées. */
+  private endGesture(): void {
+    const { gesture, held } = this;
+    this.gesture = null;
+    this.held = [];
+    if (!gesture) return;
+    const { chord } = gesture;
+    const sure = chord !== null && chord.confidence >= TRUSTED;
+    if (sure) {
+      this.pending = null;
+      this.active = null;
+      this.change = null;
+      this.lastChord = gesture.sample;
+      if (this.announced !== null) this.emitOff(this.announced, this.samples);
+    } else {
+      held.forEach((event) => this.emit(event));
+    }
+    const hint = !gesture.noteSent && !held.some((event) => event.confidence >= TRUSTED);
+    if (chord && (sure || (hint && chord.confidence >= CHORD_HINT))) {
+      this.events.push({ type: 'chord', time: this.timeOf(gesture.sample), ...chord });
+    }
+  }
+
+  private emit(event: TrackedNote): void {
+    this.events.push(event);
+    this.announced = event.type === 'on' ? event.midi : null;
+  }
+
+  private emitOff(midi: number, sample: number): void {
+    this.emit({ type: 'off', midi, time: this.timeOf(sample), velocity: 0, confidence: 1 });
   }
 
   /** Date l'attaque : hausse de niveau la plus brusque parmi les sons récents. */
@@ -328,8 +449,10 @@ export class NoteTracker {
     if (agreement < 0.5) return;
     const periodicity = (median(agreeing) - limits.none) / (limits.full - limits.none);
     const novelty = Math.min(1, median(pending.shares) / SURE_NEW_SHARE);
-    const confidence = clamp01(periodicity) * agreement * novelty;
-    this.begin(Math.round(middle), pending.sample, pending.peakDb, confidence);
+    const kind = checkNote(this.window, midiToFrequency(middle), this.rate);
+    const confidence = clamp01(periodicity) * agreement * novelty * (kind === 'phantom' ? 0.5 : 1);
+    const clear = kind === 'real' && confidence >= CLEAR_NOTE;
+    this.begin(Math.round(middle), pending.sample, pending.peakDb, confidence, clear);
   }
 
   /** Suit la note en cours, et repère un changement de hauteur sans attaque (note liée). */
@@ -356,10 +479,16 @@ export class NoteTracker {
     }
     this.change.frames++;
     if (this.change.frames < CHANGE_FRAMES) return;
-    this.begin(Math.round(this.change.midi), this.change.sample, this.levelDb, 1);
+    this.begin(Math.round(this.change.midi), this.change.sample, this.levelDb, 1, true);
   }
 
-  private begin(midi: number, sample: number, peakDb: number, confidence: number): void {
+  private begin(
+    midi: number,
+    sample: number,
+    peakDb: number,
+    confidence: number,
+    clear: boolean,
+  ): void {
     if (this.active) this.release(sample);
     this.active = { midi, peakDb, lastHeard: this.samples, aloneFrames: 0 };
     this.ringing = this.ringing.filter((note) => note.midi !== midi);
@@ -367,14 +496,24 @@ export class NoteTracker {
     this.change = null;
     this.quietSlices = 0;
     const velocity = Math.max(0.05, clamp01((peakDb + 60) / 50));
-    this.events.push({ type: 'on', midi, time: this.timeOf(sample), velocity, confidence });
+    const on: TrackedNote = { type: 'on', midi, time: this.timeOf(sample), velocity, confidence };
+    const { gesture } = this;
+    // Une note douteuse, ou prise dans une suite rapide, peut appartenir à un accord.
+    if (gesture && (gesture.strummed || !clear)) this.held.push(on);
+    else {
+      if (gesture) gesture.noteSent = true;
+      this.emit(on);
+    }
   }
 
   private release(sample: number): void {
     if (!this.active) return;
     const { midi } = this.active;
-    this.events.push({ type: 'off', midi, time: this.timeOf(sample), velocity: 0, confidence: 1 });
     this.active = null;
+    // Un « off » ne précède jamais son « on » : il attend avec lui.
+    if (this.held.some((event) => event.type === 'on' && event.midi === midi)) {
+      this.held.push({ type: 'off', midi, time: this.timeOf(sample), velocity: 0, confidence: 1 });
+    } else this.emitOff(midi, sample);
     this.change = null;
     this.quietSlices = 0;
   }

@@ -1,11 +1,11 @@
 /** Exécuté dans le fil audio : transmet le son aux algorithmes purs, sans jamais l'enregistrer. */
 import type { TunerReading } from '../contracts';
-import { NoteTracker, type TrackedNote } from './note-tracker';
+import { NoteTracker, type TrackedEvent } from './note-tracker';
 import { TunerAnalyzer } from './tuner-analyzer';
 
 /** « attacks » : instants des attaques seulement, pour mesurer la latence. */
 export type DetectionMode = 'notes' | 'tuner' | 'attacks';
-export type NotesMessage = TrackedNote[];
+export type EventsMessage = TrackedEvent[];
 export type AttacksMessage = number[];
 export type TunerMessage = (TunerReading | null)[];
 

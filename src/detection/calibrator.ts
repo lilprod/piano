@@ -5,13 +5,7 @@ import type {
   InputSource,
   LatencyCalibrator,
 } from '../contracts';
-import {
-  CLICK_INTERVAL,
-  COUNTED_CLICKS,
-  estimateLatency,
-  LATEST,
-  LEAD_IN_CLICKS,
-} from './latency';
+import { CLICK_INTERVAL, COUNTED_CLICKS, estimateLatency, LATEST, LEAD_IN_CLICKS } from './latency';
 import { openMicrophone } from './microphone';
 import type { AttacksMessage } from './worklet';
 

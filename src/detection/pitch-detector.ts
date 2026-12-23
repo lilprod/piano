@@ -206,3 +206,42 @@ export class PitchDetector {
     return { position: lag + shift, value: middle - 0.25 * (left - right) * shift };
   }
 }
+
+/** Amplitude du signal à une fréquence, avec une petite tolérance de justesse. */
+function amplitudeAt(window: Float64Array, radians: number): number {
+  let best = 0;
+  for (const detune of [0.985, 1, 1.015]) {
+    let re = 0;
+    let im = 0;
+    for (let i = 0; i < window.length; i++) {
+      const x = window[i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / window.length));
+      re += x * Math.cos(radians * detune * i);
+      im += x * Math.sin(radians * detune * i);
+    }
+    best = Math.max(best, Math.hypot(re, im));
+  }
+  return best;
+}
+
+/**
+ * Un accord peut sonner comme les harmoniques d'une basse que personne ne joue : sol-do-mi vaut
+ * 3, 4 et 5 fois un do grave. Cette note fantôme n'a ni ses deux premières harmoniques, ni la 7e,
+ * la 11e ou la 13e, qu'aucune note de l'accord ne peut fournir.
+ * « doubtful » : base faible, comme dans un accord ou sur un micro qui coupe les graves.
+ */
+export function checkNote(
+  window: Float64Array,
+  frequency: number,
+  sampleRate: number,
+): 'real' | 'doubtful' | 'phantom' {
+  const partial = (n: number) =>
+    n * frequency < 0.45 * sampleRate
+      ? amplitudeAt(window, (2 * Math.PI * n * frequency) / sampleRate)
+      : 0;
+  const middle = [3, 4, 5, 6].map(partial);
+  const base = Math.max(partial(1), partial(2)) / Math.max(...middle, 1e-12);
+  if (base > 0.8) return 'real';
+  const others = Math.max(partial(7), partial(11), partial(13));
+  const average = middle.reduce((sum, x) => sum + x, 0) / middle.length;
+  return base < 0.35 && others < 0.15 * average ? 'phantom' : 'doubtful';
+}
