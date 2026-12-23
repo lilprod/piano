@@ -67,6 +67,7 @@ export function createMockCalibrator(): LatencyCalibrator {
   const latencies = new Map<InputSource, number>();
   return {
     measure: async () => 0,
+    cancel: () => {},
     get: (source) => latencies.get(source) ?? 0,
     set: (source, latencyMs) => {
       latencies.set(source, latencyMs);

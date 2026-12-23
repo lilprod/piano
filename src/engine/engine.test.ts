@@ -287,6 +287,16 @@ describe('accords', () => {
     expect(engine.tick(ZERO + 0.5).combo).toBe(6);
   });
 
+  it('un accord final reconnu 0,45 s après l’attaque compte, sans « raté » entre-temps', () => {
+    const engine = engineFor({ ...chart, notes: chart.notes.filter((note) => note.chord === 'Em') }, mic);
+    const early = engine.tick(ZERO + 0.44);
+    expect(early.status).not.toBe('finished');
+    expect(early.results.size).toBe(0);
+    engine.handle(chordEvent('Em', ZERO));
+    engine.tick(ZERO + 10);
+    expect(engine.result()).toMatchObject({ accuracy: 1, stars: 3 });
+  });
+
   it('un mauvais accord est en trop', () => {
     const engine = engineFor(chart, mic);
     engine.handle(chordEvent('Em', ZERO));

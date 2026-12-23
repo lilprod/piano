@@ -27,6 +27,8 @@ export interface EngineConfig {
 
 /** Attente après la dernière fenêtre avant de finir : le micro signale les notes en retard. */
 export const LATE_EVENT_GRACE = 0.25;
+/** Au micro, un accord est reconnu jusqu'à 0,4 s après l'attaque, plus la latence de l'appareil. */
+export const MIC_LATE_EVENT_GRACE = 0.5;
 /** Mode attente : avance maximale, en temps du morceau, pour jouer la note suivante. */
 export const WAIT_ANTICIPATION_BEATS = 1;
 
@@ -166,7 +168,7 @@ export function createGameEngine(config: EngineConfig = {}): GameEngine {
   function finishTime(r: Run): number {
     const last = r.notes[r.notes.length - 1];
     const lastDeadline = last
-      ? timeOfBeat(r, last.startBeat) + windowsFor(r.options.source).ok + LATE_EVENT_GRACE
+      ? timeOfBeat(r, last.startBeat) + windowsFor(r.options.source).ok + (r.options.source === 'mic' ? MIC_LATE_EVENT_GRACE : LATE_EVENT_GRACE)
       : -Infinity;
     return Math.max(timeOfBeat(r, r.endBeat), lastDeadline);
   }
@@ -307,7 +309,9 @@ export function createGameEngine(config: EngineConfig = {}): GameEngine {
   /** Notes dont la fenêtre est passée, pour le tour donné. Les notes sont triées. */
   function expiredCount(r: Run, lap: number): number {
     if (r.options.mode === 'wait') return 0;
-    const limit = r.now - windowsFor(r.options.source).ok - EPSILON;
+    // Au micro, on attend un peu avant d'annoncer « raté » : la note arrive parfois en retard.
+    const wait = r.options.source === 'mic' ? MIC_LATE_EVENT_GRACE : 0;
+    const limit = r.now - windowsFor(r.options.source).ok - wait - EPSILON;
     const shift = lapOffset(r, lap);
     let low = 0;
     let high = r.notes.length;

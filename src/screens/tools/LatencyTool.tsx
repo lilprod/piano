@@ -17,9 +17,6 @@ function failureText(reason: unknown): string {
   return fr.tools.failures[code];
 }
 
-/** Quitter l'écran interrompt la mesure, si l'implémentation le permet. */
-const cancel = () => (services.calibrator as { cancel?(): void }).cancel?.();
-
 export function LatencyTool({ settings }: { settings: Settings }) {
   const preferred = settings.preferredSource;
   const [source, setSource] = useState<ChoosableSource>(
@@ -33,7 +30,7 @@ export function LatencyTool({ settings }: { settings: Settings }) {
   useEffect(
     () => () => {
       run.current += 1;
-      cancel();
+      services.calibrator.cancel();
     },
     [],
   );

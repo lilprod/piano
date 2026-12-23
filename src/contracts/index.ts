@@ -86,6 +86,8 @@ export interface Tuner {
 export interface LatencyCalibrator {
   /** Renvoie la latence en millisecondes ; rejette si la mesure est trop instable. */
   measure(source: InputSource, deviceId?: string): Promise<number>;
+  /** Interrompt la mesure en cours ; sans effet sinon. */
+  cancel(): void;
   get(source: InputSource): number;
   set(source: InputSource, latencyMs: number): void;
 }
