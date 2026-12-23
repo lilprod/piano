@@ -71,19 +71,26 @@ interface KeyboardProps {
   pitch?: number;
   height?: number;
   count?: number;
+  /** Première touche blanche : 0 pour do, 4 pour sol, 5 pour la. */
+  first?: number;
   lit: Record<number, string>;
+  /** Touches noires en couleur, désignées par la touche blanche à leur gauche. */
+  litBlack?: Record<number, string>;
 }
 
-/** Clavier vu de dessus, en partant d'un do ; `lit` colore des touches blanches. */
-export function Keyboard({ x = 15, y = 20, pitch = 30, height = 100, count = 7, lit }: KeyboardProps) {
+/** Touche noire à droite de la touche blanche `i`, sauf après mi et si. */
+export const hasBlack = (i: number) => ![2, 6].includes(i % 7);
+
+/** Clavier vu de dessus ; `lit` colore des touches blanches, comptées depuis la gauche. */
+export function Keyboard({ x = 15, y = 20, pitch = 30, height = 100, count = 7, first = 0, lit, litBlack = {} }: KeyboardProps) {
   const keys = Array.from({ length: count }, (_, i) => i);
   return (
     <>
       {keys.map((i) => (
         <rect key={i} x={x + i * pitch} y={y} width={pitch} height={height} fill={lit[i] ?? paper} stroke={wood} strokeWidth="2" />
       ))}
-      {keys.filter((i) => i < count - 1 && ![2, 6].includes(i % 7)).map((i) => (
-        <rect key={i} x={x + pitch * (i + 0.68)} y={y} width={pitch * 0.64} height={height * 0.6} fill={wood} />
+      {keys.filter((i) => i < count - 1 && hasBlack(i + first)).map((i) => (
+        <rect key={i} x={x + pitch * (i + 0.68)} y={y} width={pitch * 0.64} height={height * 0.6} fill={litBlack[i] ?? wood} stroke={litBlack[i] && wood} strokeWidth="3" />
       ))}
     </>
   );
@@ -121,7 +128,8 @@ export function Lens({ cx = 196, cy = 124, r = 40, children }: LensProps) {
 
 /** Bouts des doigts de la main droite, du pouce au petit doigt, par rapport au majeur. */
 const TIPS = [[-59, 25], [-30, 7], [0, 0], [30, 5], [59, 18]] as const;
-const FINGERS = ['M-12 72Q-50 62-59 25', 'M-20 50Q-28 32-30 7', 'M-3 46Q0 26 0 0', 'M14 48Q27 32 30 5', 'M27 58Q50 44 59 18'] as const;
+/** Naissance de chaque doigt, puis point qui lui donne son arrondi. */
+const BASES = [[-12, 72, -50, 62], [-20, 50, -28, 32], [-3, 46, 0, 26], [14, 48, 27, 32], [27, 58, 50, 44]] as const;
 
 interface HandProps {
   /** Bout du majeur. */
@@ -134,25 +142,36 @@ interface HandProps {
   ghost?: boolean;
   /** Ce qui est écrit sur chaque doigt, de 1 (pouce) à 5 (petit doigt). */
   marks?: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
+  /** Doigts posés ailleurs que sur leur touche habituelle, par rapport au majeur. */
+  reach?: Partial<Record<1 | 2 | 3 | 4 | 5, readonly [x: number, y: number]>>;
+  /** Décalage de la paume vers le pouce, quand la main s'ouvre. */
+  open?: number;
   /** Repères ronds même à gauche : à la guitare, une seule main appuie. */
   round?: boolean;
 }
 
 /** Main vue de dessus, un doigt par touche de 30 de large. */
-export function Hand({ x, y, scale = 1, turn = 0, left, ghost, marks = {}, round }: HandProps) {
+export function Hand({ x, y, scale = 1, turn = 0, left, ghost, marks = {}, reach = {}, open = 0, round }: HandProps) {
+  const tips = TIPS.map((tip, i) => reach[(i + 1) as 1] ?? tip);
+  const fingers = BASES.map(([bx, by, cx, cy], i) => {
+    const [tx, ty] = tips[i]!;
+    return `M${bx - open} ${by}Q${cx + (tx - TIPS[i]![0] - open) / 2} ${cy + (ty - TIPS[i]![1]) / 2} ${tx} ${ty}`;
+  });
   const side = left ? -1 : 1;
   const outline = Math.min(4, 3 / scale);
   return (
     <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${scale})`} opacity={ghost ? 0.3 : undefined}>
       <g transform={`scale(${side} 1)`}>
-        <Limb outline={outline} parts={[...FINGERS.map((d, i) => [d, i ? 16 : 18] as const), ['M-17 54-2 48 14 50 25 60 16 76H-12z', 22]]} />
-        <path d="M-24 50q5-5 10-1M-6 46q5-5 10 0M12 49q5-4 9 1" fill="none" stroke={wood} strokeWidth={outline * 0.6} strokeLinecap="round" />
-        <path d="M-26 80h54v18h-54z" fill={paper} stroke={wood} strokeWidth={outline} strokeLinejoin="round" />
-        {!ghost && TIPS.map(([tx, ty], i) => marks[(i + 1) as 1] === undefined && (
+        <Limb outline={outline} parts={[...fingers.map((d, i) => [d, i ? 16 : 18] as const), [`M${-17 - open} 54l15-6 16 2 11 10-9 16h-28z`, 22]]} />
+        <g transform={`translate(${-open} 0)`}>
+          <path d="M-24 50q5-5 10-1M-6 46q5-5 10 0M12 49q5-4 9 1" fill="none" stroke={wood} strokeWidth={outline * 0.6} strokeLinecap="round" />
+          <path d="M-26 80h54v18h-54z" fill={paper} stroke={wood} strokeWidth={outline} strokeLinejoin="round" />
+        </g>
+        {!ghost && tips.map(([tx, ty], i) => marks[(i + 1) as 1] === undefined && (
           <ellipse key={tx} cx={tx} cy={ty} rx="4.500" ry="5.500" fill={paper} />
         ))}
       </g>
-      {!ghost && TIPS.map(([tx, ty], i) => {
+      {!ghost && tips.map(([tx, ty], i) => {
         const mark = marks[(i + 1) as 1];
         return mark !== undefined && <FingerMark key={tx} x={tx * side} y={ty} r={scale < 0.8 ? 12 : 9} diamond={left && !round}>{mark}</FingerMark>;
       })}

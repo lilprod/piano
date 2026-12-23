@@ -28,7 +28,7 @@
 - Leçon : `page page-lesson` occupe exactement la hauteur de la fenêtre ; `.stage-set` prend la place restante. Tout ajout au-dessus de la scène lui prend de la hauteur : vérifier à 1280 × 720. Commencer et Reprendre sont posés sur la scène.
 
 ## Écrans à venir
-- **Aventure** : 4 mondes, 4 décors (même `Scene`, lumière différente). Les 5 leçons d'un monde sont 5 grandes touches : enfoncée en laiton avec ses étoiles, allumée pour la suivante, ivoire avec cadenas si fermée. La 6e, noire et plus haute, est le Concert. Tic se tient sur la leçon en cours.
+- **Aventure** : un décor par monde, jusqu’à 6 (même `Scene`, lumière différente : `.world-N` dans `adventure.css`). Les 5 leçons d'un monde sont 5 grandes touches : enfoncée en laiton avec ses étoiles, allumée pour la suivante, ivoire avec cadenas si fermée. La 6e, noire et plus haute, est le Concert. Tic se tient sur la leçon en cours.
 - **Chansons** : un programme de concert sur papier. Une ligne par morceau : titre en Caprasimo, difficulté en notes, étoiles. Pas de grille de cartes.
 - **Jeu libre** : salle éteinte, instrument en pleine largeur ; une barre avec un gros bouton Enregistrer, les prises en liste dessous.
 - **Mini-jeux** : trois affiches de tailles différentes, chacune avec son dessin ; le défi du jour est la plus grande.

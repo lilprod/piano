@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Arrow, Beat, brass, FingerMark, green, Hand, honey, Keyboard, lagoon, Lens, light, Limb, line, paper, red, warm, wood } from './parts';
+import { Arrow, Beat, brass, FingerMark, green, Hand, hasBlack, honey, Keyboard, lagoon, Lens, light, Limb, line, paper, red, warm, wood } from './parts';
 
 /** Touches voisines jouées par la même main. */
 const lit = (color: string, ...keys: number[]) => Object.fromEntries(keys.map((key) => [key, color]));
@@ -32,6 +32,69 @@ function SideHand({ up, ghost }: { up?: boolean; ghost?: boolean }) {
       <path d={up ? 'M153 52l-4 7' : 'M160 85l-7 4'} stroke={honey} strokeWidth="15" strokeLinecap="round" />
       <path d={up ? 'M210 50 230 61 216 85 196 74z' : 'M208 68h20v32h-20z'} fill={paper} stroke={wood} strokeWidth="4" strokeLinejoin="round" />
     </g>
+  );
+}
+
+/** Clavier vu de face, à hauteur de touches : sept touches de 31 de large, en partant d'un do. */
+const keyX = (i: number) => 26.5 + i * 31;
+const FrontKeys = ({ lit }: { lit: Record<number, string> }) => (
+  <>
+    {[0, 1, 2, 3, 4, 5].filter(hasBlack).map((i) => <rect key={i} x={keyX(i) + 6} y="108" width="19" height="20" fill={wood} />)}
+    {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+      <rect key={i} x={11 + i * 31} y="126" width="31" height="40" fill={lit[i] ?? paper} stroke={wood} strokeWidth="3" />
+    ))}
+  </>
+);
+
+/**
+ * Main vue de face au moment du croisement : le majeur tient sa touche, le pouce est sous la paume comme sous un pont.
+ * `thumb` : touche du pouce ; `from` : ce qui vient de bouger, en transparence à son point de départ.
+ */
+function Crossing({ thumb, left, from }: { thumb: number; left?: boolean; from: 'thumb' | 'middle' }) {
+  const x = keyX(thumb);
+  const side = left ? -1 : 1;
+  return (
+    <>
+      <g transform={`translate(${x} 0) scale(${side} 1)`}>
+        <g opacity=".3">
+          <Limb parts={from === 'thumb' ? [['M-42 62Q-92 66-93 114', 15]] : [['M18 54Q58 60 62 114', 14]]} />
+        </g>
+        <Limb fill={warm} parts={[['M-4 54Q12 66 10 82', 14], ['M14 56Q38 62 36 78', 13]]} />
+        <Limb
+          parts={[
+            ['M-46 52 14 50 18 58-44 62z', 22],
+            ['M-50 54Q-68 72-62 107', 14],
+            ['M-28 54Q-34 80-31 114', 14],
+            ['M14 52 78 44', 26],
+          ]}
+        />
+        <Limb parts={[['M-40 62Q-32 80-14 83 1 86 0 114', 15]]} />
+        <path d="M-41 56l3 7" stroke={honey} strokeWidth="15" strokeLinecap="round" />
+        <path d="M74 28l24-3 4 32-24 3z" fill={paper} stroke={wood} strokeWidth="4" strokeLinejoin="round" />
+      </g>
+      <FingerMark x={x - 31 * side} y={113} r={8} diamond={left}>3</FingerMark>
+      <FingerMark x={x} y={113} r={8} diamond={left}>1</FingerMark>
+    </>
+  );
+}
+
+/** Accord de trois notes à la main gauche : touches enfoncées ensemble, comptées depuis la gauche. */
+function Chord({ first, keys, fingers, middle, open }: {
+  first?: number;
+  keys: readonly [number, number, number];
+  fingers: readonly (1 | 2 | 3 | 4 | 5)[];
+  /** Touche au-dessus de laquelle se tient le majeur. */
+  middle: number;
+  /** Le pouce s'écarte d'une touche et la paume suit. */
+  open?: number;
+}) {
+  const x = keys.map((key) => 30 + key * 30);
+  return (
+    <>
+      <Keyboard y={26} height={86} first={first} lit={lit(lagoon, ...keys)} />
+      <Hand x={30 + middle * 30} y={84} left open={open} reach={open ? { 1: [-88, 27] } : undefined} marks={Object.fromEntries(fingers.map((n) => [n, n]))} />
+      <Arrow d={`M${x[0]} 6H${x[2]}${x.map((k) => `M${k} 6v14m-7-6 7 7 7-7`).join('')}`} />
+    </>
   );
 }
 
@@ -127,10 +190,42 @@ export const PIANO: Record<string, () => ReactNode> = {
   ),
   // Trois flèches reliées : les trois touches partent ensemble.
   'piano-accord': () => (
+    <Chord keys={[0, 2, 4]} fingers={[5, 3, 1]} middle={2} />
+  ),
+  // Do, mi, la : le pouce s'écarte d'une touche.
+  'piano-accord-am': () => <Chord keys={[0, 2, 5]} fingers={[5, 3, 1]} middle={2} open={14} />,
+  'piano-accord-dm': () => <Chord keys={[1, 3, 5]} fingers={[5, 3, 1]} middle={3} />,
+  // Si, mi, sol, sur un clavier qui part du la.
+  'piano-accord-em': () => <Chord first={5} keys={[1, 4, 6]} fingers={[5, 2, 1]} middle={3} open={14} />,
+  // Main droite, en montant : le majeur tient le mi, le pouce passe dessous et arrive sur le fa.
+  'piano-passage-pouce': () => (
     <>
-      <Keyboard y={26} height={86} lit={lit(lagoon, 0, 2, 4)} />
-      <Hand x={90} y={84} left marks={{ 5: 5, 3: 3, 1: 1 }} />
-      <Arrow d="M30 6h120M30 6v14m-7-6 7 7 7-7M90 6v14m-7-6 7 7 7-7M150 6v14m-7-6 7 7 7-7" />
+      <FrontKeys lit={lit(brass, 2, 3)} />
+      <Crossing thumb={3} from="thumb" />
+      <Arrow d="M27 138Q72 166 117 142m-15-2 15 2-5 14" />
+    </>
+  ),
+  // Main droite, en descendant : le pouce tient le fa, le majeur passe par-dessus et arrive sur le mi.
+  'piano-passage-retour': () => (
+    <>
+      <FrontKeys lit={lit(brass, 2, 3)} />
+      <Crossing thumb={3} from="middle" />
+      <Arrow d="M182 24Q134-10 90 30m1-15-1 15 15-2" />
+    </>
+  ),
+  // Main gauche, en montant : le pouce tient le sol, le majeur passe par-dessus et arrive sur le la.
+  'piano-passage-main-gauche': () => (
+    <>
+      <FrontKeys lit={lit(lagoon, 4, 5)} />
+      <Crossing thumb={4} from="middle" left />
+      <Arrow d="M88 24Q136-10 180 30m-15-2 15 2-1-15" />
+    </>
+  ),
+  // De sol à sol : le fa blanc reste éteint, l'annulaire va chercher la touche noire à sa droite.
+  'piano-gamme-sol': () => (
+    <>
+      <Keyboard x={12} y={6} pitch={27} count={8} first={4} lit={lit('var(--color-brass-light)', 0, 1, 2, 3, 4, 5, 7)} litBlack={{ 6: brass }} />
+      <Hand x={160.5} y={67} scale={0.9} reach={{ 4: [45, -9] }} marks={{ 4: 4 }} />
     </>
   ),
   // Le talon reste au sol, la pointe tape à chaque temps.

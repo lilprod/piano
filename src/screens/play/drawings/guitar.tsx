@@ -7,38 +7,67 @@ const board = 'var(--color-fretboard)';
 const fretWire = 'var(--color-fret)';
 const wire = 'var(--color-string)';
 
-/** Schéma d'accord : manche debout, corde 6 à gauche ; à côté, la main dit quel doigt porte quel numéro. */
-function Chord({ name }: { name: ChordName }) {
-  const shape = services.content.chordShape(name);
-  if (!shape) return null;
+interface GridProps {
+  /** De la corde 6 à la corde 1 : à vide, muette, ou rien d'indiqué. */
+  tops: ('open' | 'muted' | 'root' | undefined)[];
+  /** `string` : 0 pour la corde 6 ; `root` : note de départ de la gamme. */
+  dots: { string: number; fret: number; finger: number; root?: boolean }[];
+}
+
+/** Manche debout, corde 6 à gauche ; à côté, la main dit quel doigt porte quel numéro. */
+function Grid({ tops, dots }: GridProps) {
   const x = (i: number) => 34 + i * 19;
   const y = (fret: number) => 30 + fret * 33;
-  const used = new Set(shape.fingers);
+  const used = new Set(dots.map((dot) => dot.finger));
   const marks = Object.fromEntries(([1, 2, 3, 4] as const).filter((n) => used.has(n)).map((n) => [n + 1, n]));
   return (
     <>
       <path d={`M23 30h117v${33 * 4 + 4}H23z`} fill={board} stroke={wood} strokeWidth="3" />
       <path d={[1, 2, 3, 4].map((n) => `M24 ${y(n)}h115`).join('')} stroke={fretWire} strokeWidth="3" />
       <path d="M24 30h115" stroke={wood} strokeWidth="8" strokeLinecap="round" />
-      {shape.frets.map((fret, i) => (
+      {tops.map((top, i) => (
         <g key={i}>
-          <path d={`M${x(i)} 33v133`} stroke={wire} strokeWidth={4 - i * 0.5} opacity={fret === null ? 0.35 : 1} />
-          {fret === null && <path d={`m${x(i) - 5} 9 10 10m0-10-10 10`} stroke={red} strokeWidth="4" strokeLinecap="round" />}
-          {fret === 0 && <circle cx={x(i)} cy="14" r="5" fill="none" stroke={wood} strokeWidth="3" />}
+          <path d={`M${x(i)} 33v133`} stroke={wire} strokeWidth={4 - i * 0.5} opacity={top === 'muted' ? 0.35 : 1} />
+          {top === 'muted' && <path d={`m${x(i) - 5} 9 10 10m0-10-10 10`} stroke={red} strokeWidth="4" strokeLinecap="round" />}
+          {top === 'open' && <circle cx={x(i)} cy="14" r="5" fill="none" stroke={wood} strokeWidth="3" />}
+          {top === 'root' && <rect x={x(i) - 7} y="7" width="14" height="14" rx="2" fill={brass} stroke={wood} strokeWidth="3" />}
         </g>
       ))}
       {[1, 2, 3, 4].map((n) => <Label key={n} x={12} y={y(n) - 16} size={13}>{n}</Label>)}
       {/* Le doigt se pose juste derrière la barrette, pas au milieu de la case. */}
-      {shape.frets.map((fret, i) => !!fret && (
-        <g key={i}>
-          <circle cx={x(i)} cy={y(fret) - 13} r="11.500" fill={paper} />
-          <FingerMark x={x(i)} y={y(fret) - 13} r={9.5}>{shape.fingers[i]}</FingerMark>
+      {dots.map(({ string, fret, finger, root }) => (
+        <g key={`${string}-${fret}`}>
+          {root ? (
+            <>
+              <rect x={x(string) - 10} y={y(fret) - 23} width="20" height="20" rx="3" fill={brass} stroke={paper} strokeWidth="2" />
+              <Label x={x(string)} y={y(fret) - 13} size={14}>{finger}</Label>
+            </>
+          ) : (
+            <>
+              <circle cx={x(string)} cy={y(fret) - 13} r="11.500" fill={paper} />
+              <FingerMark x={x(string)} y={y(fret) - 13} r={9.5}>{finger}</FingerMark>
+            </>
+          )}
         </g>
       ))}
       <Hand x={192} y={58} scale={0.62} left round marks={marks} />
     </>
   );
 }
+
+function Chord({ name }: { name: ChordName }) {
+  const shape = services.content.chordShape(name);
+  if (!shape) return null;
+  return (
+    <Grid
+      tops={shape.frets.map((fret) => (fret === null ? 'muted' : fret === 0 ? 'open' : undefined))}
+      dots={shape.frets.flatMap((fret, string) => (fret ? [{ string, fret, finger: shape.fingers[string] ?? 0 }] : []))}
+    />
+  );
+}
+
+/** Cases de la gamme pentatonique de la mineur, de la2 à sol4, de la corde 6 à la corde 1. Un doigt par case. */
+const PENTATONIC = [[], [0, 3], [0, 2], [0, 2], [1, 3], [0, 3]];
 
 /** Caisse vue de face, corde 6 en haut ; le manche part à droite. */
 const Body = () => (
@@ -163,6 +192,37 @@ export const GUITAR: Record<string, () => ReactNode> = {
       <Hand x={166} y={102} turn={180} scale={0.75} left />
       <Arrow d="M124 122q42 26 84 0m-14-2 15 1-4 15M138 120l-15 1 4 15" />
     </>
+  ),
+  // Manche comme dans le jeu, sillet à gauche : la main vient de derrière, chaque doigt a sa case.
+  'guitar-un-doigt-par-case': () => (
+    <>
+      <Limb parts={[['M136 190V40', 44]]} />
+      <path d="M8 74h236v76H8z" fill={board} stroke={wood} strokeWidth="4" />
+      <path d="M76 76v72M126 76v72M176 76v72M226 76v72" stroke={fretWire} strokeWidth="5" />
+      <path d="M24 74v76" stroke={paper} strokeWidth="6" />
+      {[1, 2, 3, 4, 5, 6].map((string) => (
+        <path key={string} d={`M8 ${69 + string * 12.5}h236`} stroke={wire} strokeWidth={1 + string * 0.4} />
+      ))}
+      <Limb
+        parts={[
+          ['M96 30 172 32 170 42H98z', 28],
+          ['M94 34Q62 44 61 104', 17],
+          ['M120 34Q110 60 111 104', 17],
+          ['M148 34Q160 60 161 104', 17],
+          ['M174 38Q210 50 211 104', 15],
+        ]}
+      />
+      {[1, 2, 3, 4].map((n) => <FingerMark key={n} x={11 + n * 50} y={104}>{n}</FingerMark>)}
+    </>
+  ),
+  // Les « la », départs de la gamme, sont en laiton et carrés.
+  'guitar-gamme-penta': () => (
+    <Grid
+      tops={PENTATONIC.map((frets, i) => (frets.length === 0 ? 'muted' : i === 1 ? 'root' : frets[0] === 0 ? 'open' : undefined))}
+      dots={PENTATONIC.flatMap((frets, string) =>
+        frets.filter((fret) => fret > 0).map((fret) => ({ string, fret, finger: fret, root: string === 3 && fret === 2 })),
+      )}
+    />
   ),
   'guitar-accord-em': chord('Em'),
   'guitar-accord-am': chord('Am'),

@@ -9,6 +9,9 @@ import { nextLesson, orderedLessons } from './lessons';
 import './screens.css';
 import './adventure.css';
 
+/** Nombre de lumières prévues dans adventure.css, une par monde. */
+const LIGHTS = 6;
+
 function LessonKey({
   lesson,
   number,
@@ -111,7 +114,7 @@ function Map({ profile, param }: { profile: Profile; param?: string }) {
   const index = worlds.indexOf(world);
 
   return (
-    <div className={`adventure world-${(index % 4) + 1}`}>
+    <div className={`adventure world-${(index % LIGHTS) + 1}`}>
       <h1>
         {fr.adventure.title} · {fr.instrument[profile.instrument]}
       </h1>
