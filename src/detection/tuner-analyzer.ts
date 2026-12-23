@@ -37,6 +37,8 @@ export class TunerAnalyzer {
   private samples = 0;
   private attackSample = 0;
   private hopEnergy = 0;
+  /** Attaque de la note en cours de lecture. */
+  private lockedAttack = -1;
   private recent: number[] = [];
   private misses = PATIENCE;
 
@@ -89,8 +91,14 @@ export class TunerAnalyzer {
     }
     const pitch = frequencyToMidi(this.refine(frequency));
 
-    // Nouvelle corde : le lissage repart de zéro.
-    if (this.recent.length > 0 && Math.abs(pitch - this.recent.at(-1)!) > 0.7) this.recent = [];
+    const jump = this.recent.length > 0 ? Math.abs(pitch - this.recent.at(-1)!) : 0;
+    if (jump > 0.7) {
+      // Sans nouvelle attaque, un saut d'octave vient d'une harmonique qui domine un instant.
+      const sameNote = this.lockedAttack === this.attackSample;
+      if (sameNote && Math.abs(jump - 12 * Math.round(jump / 12)) < 0.5) return null;
+      this.recent = [];
+    }
+    this.lockedAttack = this.attackSample;
     this.recent.push(pitch);
     if (this.recent.length > SMOOTHING) this.recent.shift();
     const sorted = [...this.recent].sort((a, b) => a - b);

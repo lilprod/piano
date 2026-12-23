@@ -54,8 +54,6 @@ const RINGING_DROP_DB = 25;
 /** Un saut d'une harmonique à l'autre, sans attaque, vient de la résonance. */
 const HARMONIC_INTERVALS = new Set([12, 19, 24, 28, 31, 34, 36]);
 
-const NO_PITCH = { frequency: 0, clarity: 0 };
-
 interface PendingAttack {
   sample: number;
   flux: number;
@@ -298,13 +296,9 @@ export class NoteTracker {
     if (this.samples - window.length < pending.sample + 0.004 * this.rate) return;
     this.readWindow(window, this.samples);
     pending.frames++;
-    let { frequency, clarity } = NO_PITCH;
-    let share = 1;
-    if (pending.resonance) {
-      ({ frequency, clarity, share } = this.resonanceDetector.detectAboveReference(window));
-    } else {
-      ({ frequency, clarity } = this.detector.detect(window));
-    }
+    const { frequency, clarity, share } = pending.resonance
+      ? this.resonanceDetector.detectAboveReference(window)
+      : { ...this.detector.detect(window), share: 1 };
     const pitch = this.toPitch(frequency);
     if (clarity > 0.6 && share >= MIN_NEW_SHARE && !Number.isNaN(pitch)) {
       pending.pitches.push(pitch);

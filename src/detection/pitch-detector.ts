@@ -14,9 +14,9 @@ export interface PitchEstimate {
 /** Part du plus haut pic qu'un pic plus aigu doit atteindre pour être retenu. */
 const PEAK_RATIO = 0.9;
 /** Au-delà de ce résidu, un pic est soupçonné d'être l'octave du dessus. */
-const OCTAVE_RESIDUAL = 0.04;
+const OCTAVE_RESIDUAL = 0.03;
 /** Le résidu à la période double doit être au moins ce nombre de fois plus faible. */
-const OCTAVE_RESIDUAL_RATIO = 3;
+const OCTAVE_RESIDUAL_RATIO = 2.5;
 
 const WINDOW_COMPENSATION = 0.6;
 
