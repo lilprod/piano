@@ -1,4 +1,7 @@
-/** Contrôle tout le contenu. Renvoie la liste des erreurs ; vide si tout est juste. */
+/**
+ * Contrôle tout le contenu. Renvoie la liste des erreurs ; vide si tout est juste.
+ * Les mesures complètes sont garanties par `buildChart` : un `Chart` ne garde pas les silences.
+ */
 import type { AidLevel, Chart, ChartNote, ChordShape, Instrument, Lesson } from '../contracts';
 import { CHORD_PITCHES, isChordName } from './chords';
 import { openMidi } from './guitar';
@@ -91,20 +94,16 @@ function checkChart(chart: Chart, shapes: ChordShape[], report: Report): void {
 
   const busyUntil = new Map<number, number>();
   let previous = 0;
-  let end = 0;
   for (const note of chart.notes) {
     checkNote(note, chart, report);
     if (note.startBeat < previous) report(`${chart.id}, ${note.id} : notes non triées`);
     previous = note.startBeat;
-    end = Math.max(end, note.startBeat + note.durationBeats);
     const key = chart.instrument === 'guitar' ? (note.string ?? 0) : note.midi;
     if (note.startBeat < (busyUntil.get(key) ?? 0) - EPSILON) {
       report(`${chart.id}, ${note.id} : chevauchement sur la même ${chart.instrument === 'guitar' ? 'corde' : 'touche'}`);
     }
     busyUntil.set(key, note.startBeat + note.durationBeats);
   }
-  const rest = end % chart.beatsPerBar;
-  if (Math.min(rest, chart.beatsPerBar - rest) > EPSILON) report(`${chart.id} : dernière mesure incomplète`);
 
   for (const group of chordGroups(chart)) {
     const name = group[0]?.chord;

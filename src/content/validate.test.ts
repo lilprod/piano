@@ -43,7 +43,6 @@ describe('validateur', () => {
     ['prérequis inconnu', (d) => lesson(d, 'piano-1-1').requires.push('piano-9-9'), 'prérequis inconnu'],
     ['cycle', (d) => lesson(d, 'piano-1-1').requires.push('piano-1-1'), 'cycle'],
     ['notes non triées', (d) => chart(d, 'piano-1-1-ex1').notes.reverse(), 'non triées'],
-    ['mesure incomplète', (d) => chart(d, 'piano-1-1-ex1').notes.pop(), 'incomplète'],
     ['barre traversée', (d) => (chart(d, 'piano-1-1-ex1').notes[1]!.durationBeats = 3), 'dépasse la mesure'],
     ['touche occupée', (d) => (chart(d, 'piano-1-1-ex1').notes[0]!.durationBeats = 3), 'même touche'],
     ['corde occupée', (d) => (chart(d, 'guitar-1-1-ex1').notes[0]!.durationBeats = 3), 'même corde'],
