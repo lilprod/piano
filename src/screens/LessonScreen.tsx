@@ -95,7 +95,7 @@ function Player({ lesson }: { lesson: Lesson }) {
       {(result || practice) && <Scene />}
       <header className="lesson-head">
         <LinkButton href="#/" variant="quiet">
-          <Icon name="close" /> {fr.lesson.quit}
+          <Icon name="close" /> <span className="btn-text">{fr.lesson.quit}</span>
         </LinkButton>
         <h1>{lesson.title}</h1>
         <div className="progress">

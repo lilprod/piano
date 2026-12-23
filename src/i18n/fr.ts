@@ -22,7 +22,7 @@ export const fr = {
   source: {
     touch: 'Écran et clavier d’ordinateur',
     keyboard: 'Écran et clavier d’ordinateur',
-    midi: 'Piano numérique (câble USB)',
+    midi: 'Piano numérique (USB)',
     mic: 'Micro',
   } satisfies Record<InputSource, string>,
   common: {
@@ -65,7 +65,7 @@ export const fr = {
     haveNo: 'Pas encore',
     haveNoHint: 'Tu joues à l’écran. Tu pourras changer plus tard.',
     connectTitle: 'Comment t’écouter ?',
-    midiHint: 'Le plus précis. Pour un piano ou un clavier relié à l’ordinateur.',
+    midiHint: 'Le plus précis. On relie le piano à l’ordinateur.',
     micHint: 'Pour tout instrument. Le son reste sur ton appareil.',
     midiUnsupported:
       'Ce navigateur ne gère pas le câble MIDI. Ouvre MusiQuest dans Chrome ou Edge sur un ordinateur, ou utilise le micro (seul choix sur iPhone et iPad).',
@@ -73,7 +73,7 @@ export const fr = {
     plugSteps: [
       'Relie ton piano à l’ordinateur avec le câble USB.',
       'Allume le piano.',
-      'Clique sur « Chercher mon piano ». Si le navigateur le demande, choisis « Autoriser ».',
+      'Clique sur «\u00a0Chercher mon piano\u00a0». Si le navigateur le demande, choisis «\u00a0Autoriser\u00a0».',
     ],
     search: 'Chercher mon piano',
     detected: (name: string) => `Piano détecté : ${name}`,
@@ -82,7 +82,7 @@ export const fr = {
     connecting: 'Connexion en cours…',
     device: 'Entrée utilisée',
     tuneTitle: 'Accorde ta guitare',
-    tuneText: 'Joue une corde à vide et regarde l’aiguille. Cordes, de la grosse à la fine :',
+    tuneText: 'Joue une corde à vide et regarde l’aiguille. De la grosse à la fine\u00a0:',
     tuneWaiting: 'Joue une corde, j’écoute.',
     tuneLow: 'Trop bas : tends la corde',
     tuneGood: 'Juste !',
@@ -154,8 +154,8 @@ export const fr = {
     waitHint: 'La musique t’attend : joue la note quand elle arrive.',
     flowHint: 'La musique avance. Joue en rythme.',
     checkHint: 'Vérifie toi-même, puis coche.',
-    exploreHint: 'La touche allumée, c’est elle. Essaie-la !',
-    exploreHintGuitar: 'La case allumée, c’est elle. Essaie-la !',
+    exploreHint: 'La touche allumée, c’est elle. Essaie !',
+    exploreHintGuitar: 'La case allumée, c’est elle. Essaie !',
     notFoundTitle: 'Leçon introuvable',
     notFoundText: 'Cette leçon n’existe pas.',
     lockedTitle: 'Pas encore ouverte',

@@ -87,7 +87,7 @@
   --color-ebony: #3b1a26;
   --color-ebony-hover: #52263a;
   --color-ebony-edge: #12060b;
-  --color-ebony-line: #a5736b;
+  --color-ebony-line: #b98a80;
 
   /* Typographie : polices servies par l'application (SIL OFL 1.1) */
   --font-body: 'Lexend', system-ui, sans-serif;
@@ -124,12 +124,12 @@
   --border-width-thick: 4px;
   --key-travel: 5px;
   --shadow-paper: 0 18px 40px rgb(12 3 7 / 45%);
-  --shadow-stage: 0 0 0 1px rgb(245 189 72 / 55%), 0 20px 60px rgb(8 2 5 / 60%);
+  --shadow-stage: 0 0 0 1px rgb(245 189 72 / 55%);
   --veil: rgb(26 13 18 / 58%);
 
   /* Lumière */
   --light-spot: radial-gradient(ellipse 60% 75% at 50% 42%, var(--color-bg-lit), transparent 72%);
-  --light-floor: linear-gradient(rgb(20 6 10 / 45%), transparent 45%);
+  --light-floor: linear-gradient(rgb(20 6 10 / 50%), rgb(20 6 10 / 30%));
 
   /* Dimensions */
   --size-target: 2.75rem; /* 44 px : cible tactile minimale */
@@ -144,7 +144,7 @@
   --size-mascot-lg: 11rem;
   --size-card-min: 16rem;
   --size-floor: clamp(5rem, 20%, 11rem);
-  --size-curtain: clamp(0px, calc((100vw - var(--size-content)) / 2), 17rem);
+  --size-curtain: clamp(0px, calc((100vw - var(--size-content)) / 2 - var(--space-5)), 17rem);
   --size-valance: 1.5rem;
 
   /* Mouvement : l'enfoncement d'une touche, puis l'entrée en scène */

@@ -273,14 +273,15 @@ export function PlayStage({
       <div className="stage-foot">
         <div>
           <p className="stage-status" role="status">
-            <strong>{STATUS_TEXT[status]}</strong> {isVirtual(source) ? fr.stage.keyboardHint : fr.stage.realHint}
+            <strong>{STATUS_TEXT[status]}</strong>{' '}
+            <span className="stage-hint">{isVirtual(source) ? fr.stage.keyboardHint : fr.stage.realHint}</span>
           </p>
           {source === 'mic' && (
             <p className="stage-status">
               {fr.onboarding.headphones} {mode === 'flow' && fr.stage.micClick}
             </p>
           )}
-          <p className="stage-status rotate-hint">{fr.stage.rotate}</p>
+          <p className="stage-status stage-hint rotate-hint">{fr.stage.rotate}</p>
         </div>
         {onSkip && (
           <Button variant="quiet" onClick={onSkip}>
