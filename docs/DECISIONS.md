@@ -18,3 +18,4 @@ Tenu par l'orchestrateur. Une ligne par décision.
 | La phase 2 commence avant l'essai sur un vrai instrument | Demande de l'utilisateur ; la détection reste isolée et réglable |
 | Accords de guitare à l'écran : un bouton par accord joue toutes ses cordes | Six appuis en 160 ms sont impossibles au doigt |
 | Les notes en trop baissent la précision au-delà de 10 %, sauf au micro | Sinon, jouer toutes les touches en rythme donne 3 étoiles |
+| Projet Vercel `musiquest` sans lien GitHub : la construction télécharge un commit précis du dépôt public | Le compte Vercel n'est pas connecté à GitHub. Un envoi sur GitHub ne publie donc rien : il faut relancer une mise en ligne avec le nouveau commit |
