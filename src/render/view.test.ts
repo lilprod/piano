@@ -247,3 +247,15 @@ describe('guitare sur un téléphone à l’horizontale', () => {
     expect(x()).toBeLessThan(56);
   });
 });
+
+describe('tablature défilante', () => {
+  it.each([300, 420, 600])('708 × %i : la dernière ligne n’est pas rognée par le manche', (height) => {
+    const { renderer, paint } = setup('guitar', em, 708, height);
+    const { log } = paint(stateAt(0));
+    let neckTop = 0;
+    while (renderer.hitTest(10, neckTop) === null) neckTop += 1;
+    const dots = log.filter((call) => call.name === 'arc' && call.args[1] < neckTop);
+    expect(dots).toHaveLength(6);
+    for (const { args } of dots) expect(args[1] + args[2]).toBeLessThanOrEqual(neckTop);
+  });
+});

@@ -35,7 +35,6 @@ export function paintTabPage(paint: PagePaint, noteNames: 'solfege' | 'letters')
     for (let at = row.fromBeat; at <= row.toBeat; at += barBeats) {
       line(ctx, page.xOfBar(row, at), lineY(1), page.xOfBar(row, at), lineY(6));
     }
-    paintRowBounds(paint, page, row, lineY(1), lineY(6), spacing);
     ctx.fillStyle = theme.ink;
     ctx.font = paint.font(spacing * 1.1);
     ['T', 'A', 'B'].forEach((letter, i) => ctx.fillText(letter, PAGE_MARGIN + 10, lineY(2 + i * 1.5)));
@@ -75,6 +74,8 @@ export function paintTabPage(paint: PagePaint, noteNames: 'solfege' | 'letters')
         judgementMark(ctx, result.judgement, x, lineY(6) + spacing, spacing * 0.4, color);
       }
     });
+    // Après les chiffres, qui effaceraient les points ; ceux-ci tombent entre deux lignes.
+    paintRowBounds(paint, page, row, lineY(1), lineY(6), spacing * 2);
   }
 
   const current = page.rowAt(Math.max(0, beat));

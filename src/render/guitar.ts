@@ -126,7 +126,8 @@ export class GuitarRenderer extends CanvasRenderer {
       top = header + Math.max(radius, (neck.top - header - spacing * 5) / 2);
     } else {
       const header = Math.min(26, neck.top * 0.2);
-      spacing = Math.max(1, Math.min(36, (neck.top - header - 10) / 5));
+      // Cinq intervalles, et la place des pastilles de la première et de la dernière ligne.
+      spacing = Math.max(1, Math.min(36, (neck.top - header) / 6));
       radius = Math.max(5, Math.min(16, spacing * 0.48));
       top = header + Math.max(0, (neck.top - header - spacing * 5) / 2);
     }
@@ -325,9 +326,18 @@ export class GuitarRenderer extends CanvasRenderer {
     ctx.fillStyle = theme.stageText;
     // Au-dessus de la corde ; dessus quand les rangées sont trop serrées.
     const lift = neck.rowHeight >= 30 ? neck.rowHeight * 0.22 : 0;
-    ctx.font = this.font(Math.min(12, Math.max(10, neck.rowHeight * 0.65)));
+    const size = Math.min(12, Math.max(10, neck.rowHeight * 0.65));
+    ctx.font = this.font(size);
     OPEN_STRINGS.forEach((midi, index) => {
-      ctx.fillText(noteName(midi, this.noteNames), centerX(neck, 0), stringY(neck, index + 1) - lift);
+      const x = centerX(neck, 0);
+      const y = stringY(neck, index + 1) - lift;
+      if (lift === 0) {
+        // Comme sur une tablature imprimée, le nom interrompt la corde.
+        ctx.fillStyle = theme.stageLane;
+        ctx.fillRect(x - size, y - size / 2, size * 2, size);
+        ctx.fillStyle = theme.stageText;
+      }
+      ctx.fillText(noteName(midi, this.noteNames), x, y);
     });
   }
 
