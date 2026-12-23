@@ -16,12 +16,13 @@ import type {
   TouchAdapter,
   Tuner,
 } from '../contracts';
-import { createMockAudio, createMockMetronome, createMockRecorder } from '../mocks/audio';
-import { createMockContent } from '../mocks/content';
-import { createMockEngine } from '../mocks/engine';
-import { createMockCalibrator, createMockInput, createMockTouch, createMockTuner } from '../mocks/input';
+import { createAudioOutput, createMetronome, createRecorder } from '../audio';
+import { createContentCatalog } from '../content';
+import { createGameEngine } from '../engine';
+import { createKeyboardAdapter, createMidiAdapter, createTouchAdapter } from '../input';
+import { createMockCalibrator, createMockInput, createMockTuner } from '../mocks/input';
 import { createMockProgress } from '../mocks/progress';
-import { createMockRenderer } from '../mocks/renderer';
+import { createRenderer } from '../render';
 
 export interface Services {
   inputs: {
@@ -43,20 +44,23 @@ export interface Services {
   createRenderer: CreateRenderer;
 }
 
+const audio = createAudioOutput();
+const calibrator = createMockCalibrator();
+
 export const services: Services = {
   inputs: {
-    midi: createMockInput('midi'),
+    midi: createMidiAdapter(audio, { latencyMs: () => calibrator.get('midi') }),
     mic: createMockInput('mic'),
-    keyboard: createMockInput('keyboard'),
-    touch: createMockTouch(),
+    keyboard: createKeyboardAdapter(audio, { latencyMs: () => calibrator.get('keyboard') }),
+    touch: createTouchAdapter(audio, { latencyMs: () => calibrator.get('touch') }),
   },
   tuner: createMockTuner(),
-  calibrator: createMockCalibrator(),
-  audio: createMockAudio(),
-  metronome: createMockMetronome(),
-  recorder: createMockRecorder(),
-  content: createMockContent(),
+  calibrator,
+  audio,
+  metronome: createMetronome(audio),
+  recorder: createRecorder(audio),
+  content: createContentCatalog(),
   progress: createMockProgress(),
-  createEngine: createMockEngine,
-  createRenderer: createMockRenderer,
+  createEngine: createGameEngine,
+  createRenderer,
 };
