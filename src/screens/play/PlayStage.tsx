@@ -1,0 +1,280 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { services } from '../../app/services';
+import type {
+  AidLevel,
+  Chart,
+  EngineState,
+  GameEngine,
+  InputDevice,
+  InputSource,
+  PlayerEvent,
+  RunResult,
+  StageRenderer,
+} from '../../contracts';
+import { fr } from '../../i18n/fr';
+import { Button, Icon, Notice } from '../../ui';
+import { InputErrorPanel } from '../InputErrorPanel';
+import { isVirtual } from '../inputs';
+import { useApp } from '../store';
+import { StageCanvas } from './StageCanvas';
+import { useNotes } from './useNotes';
+
+type Status = EngineState['status'];
+
+const STATUS_TEXT: Record<Status, string> = {
+  idle: fr.stage.ready,
+  countdown: fr.stage.countdown,
+  running: fr.stage.running,
+  waiting: fr.stage.waiting,
+  paused: fr.stage.paused,
+  finished: fr.stage.finished,
+};
+
+const now = () => services.audio.context.currentTime;
+
+/** Une partie sur un morceau, du bouton « Commencer » au résultat. Le jugement reste au moteur. */
+export function PlayStage({
+  chart,
+  mode,
+  speed,
+  aid,
+  onFinish,
+  onSkip,
+}: {
+  chart: Chart;
+  mode: 'wait' | 'flow';
+  speed: number;
+  aid: AidLevel;
+  onFinish(result: RunResult): void;
+  onSkip?: () => void;
+}) {
+  const preferred = useApp((s) => s.settings?.preferredSource);
+  const devices = useApp((s) => s.devices);
+  const source: InputSource = preferred ?? 'touch';
+  const [status, setStatus] = useState<Status>('idle');
+  const [starting, setStarting] = useState(false);
+  const [clickChoice, setClick] = useState<boolean | null>(null);
+  // Au micro, le clic perturberait la détection : coupé tant que l'élève ne le demande pas.
+  const click = clickChoice ?? source !== 'mic';
+  const [found, setFound] = useState<InputDevice[]>([]);
+
+  const engine = useRef<GameEngine | null>(null);
+  const lastStatus = useRef<Status>('idle');
+  const lastBeat = useRef<number | null>(null);
+  const frame = useRef<((renderer: StageRenderer) => void) | null>(null);
+  const combo = useRef<HTMLElement>(null);
+  const accuracy = useRef<HTMLElement>(null);
+  const countdown = useRef<HTMLDivElement>(null);
+  const beats = useRef<HTMLDivElement>(null);
+  const primary = useRef<HTMLButtonElement>(null);
+
+  const pause = useCallback(() => {
+    const current = lastStatus.current;
+    if (current !== 'running' && current !== 'waiting' && current !== 'countdown') return;
+    engine.current?.pause(now());
+  }, []);
+  const resume = useCallback(() => engine.current?.resume(now()), []);
+
+  const handle = useCallback((event: PlayerEvent) => engine.current?.handle(event), []);
+  const { pressed, start, error, clearError, reconnected } = useNotes(source, chart.instrument, handle, pause);
+
+  useEffect(() => {
+    frame.current = (renderer) => {
+      const state = engine.current?.tick(now()) ?? null;
+      renderer.draw(state, aid, pressed.current);
+      if (!state) return;
+      const set = (element: HTMLElement | null, text: string) => {
+        if (element && element.textContent !== text) element.textContent = text;
+      };
+      set(combo.current, String(state.combo));
+      set(accuracy.current, `${Math.round(state.accuracy * 100)} %`);
+      set(countdown.current, state.status === 'countdown' && state.beat < 0 ? String(Math.ceil(-state.beat)) : '');
+
+      const beat = Math.floor(state.beat);
+      const sounding = state.status === 'running' || state.status === 'countdown';
+      if (mode === 'flow' && sounding && beat !== lastBeat.current) {
+        lastBeat.current = beat;
+        const inBar = ((beat % chart.beatsPerBar) + chart.beatsPerBar) % chart.beatsPerBar;
+        // Repère visuel : le temps en cours grossit, avec ou sans son.
+        Array.from(beats.current?.children ?? []).forEach((dot, i) => dot.classList.toggle('beat-on', i === inBar));
+        if (click) services.audio.click(inBar === 0);
+      }
+
+      if (state.status !== lastStatus.current) {
+        lastStatus.current = state.status;
+        setStatus(state.status);
+        if (state.status === 'finished') {
+          const result = engine.current?.result();
+          if (result) onFinish(result);
+        }
+      }
+    };
+  });
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (lastStatus.current === 'paused') resume();
+      else pause();
+    };
+    const onHidden = () => {
+      if (document.hidden) pause();
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onHidden);
+    };
+  }, [pause, resume]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isVirtual(source)) {
+      services.inputs[source]
+        .listDevices()
+        .then((list) => !cancelled && setFound(list))
+        .catch(() => !cancelled && setFound([]));
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [source]);
+
+  // Le clavier suit le bouton principal : Commencer, puis Pause ou Reprendre.
+  const playing = status !== 'idle' && status !== 'finished';
+  const paused = status === 'paused';
+  useEffect(() => {
+    primary.current?.focus({ preventScroll: true });
+  }, [playing, paused]);
+
+  const launch = async () => {
+    setStarting(true);
+    try {
+      await services.audio.unlock();
+      if (!(await start(devices[source]))) return;
+      const next = services.createEngine();
+      next.start(chart, { mode, speed, aid, source }, now());
+      engine.current = next;
+      lastBeat.current = null;
+      lastStatus.current = 'idle';
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const choose = (next: InputSource) => {
+    clearError();
+    // Changer d'entrée annule la partie : elle ne peut pas mélanger écran et vrai instrument.
+    engine.current = null;
+    lastStatus.current = 'idle';
+    setStatus('idle');
+    void useApp.getState().updateSettings({ preferredSource: next });
+  };
+
+  const options = (['touch', 'midi', 'mic'] as const).filter(
+    (name) => name === 'touch' || services.inputs[name].isSupported(),
+  );
+
+  return (
+    <div className="stage">
+      {error && <InputErrorPanel error={error} source={source} onRetry={launch} onChoose={choose} />}
+
+      {reconnected && paused && <Notice tone="success">{fr.reconnected}</Notice>}
+
+      <div className="stage-bar">
+        {!playing ? (
+          <>
+            <Button ref={primary} variant="primary" onClick={launch} disabled={starting}>
+              <Icon name="play" /> {starting ? fr.onboarding.connecting : fr.stage.start}
+            </Button>
+            <label className="field">
+              <span>{fr.stage.input}</span>
+              <select value={isVirtual(source) ? 'touch' : source} onChange={(e) => choose(e.target.value as InputSource)}>
+                {options.map((name) => (
+                  <option key={name} value={name}>
+                    {fr.source[name]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!isVirtual(source) && found.length > 1 && (
+              <label className="field">
+                <span>{fr.onboarding.device}</span>
+                <select
+                  value={devices[source] ?? found[0]?.id}
+                  onChange={(e) => useApp.getState().setDevice(source, e.target.value)}
+                >
+                  {found.map((device) => (
+                    <option key={device.id} value={device.id}>
+                      {device.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </>
+        ) : (
+          <>
+            {paused ? (
+              <Button key="resume" ref={primary} variant="primary" onClick={resume}>
+                <Icon name="play" /> {fr.stage.resume}
+              </Button>
+            ) : (
+              <Button key="pause" ref={primary} onClick={pause}>
+                <Icon name="pause" /> {fr.stage.pause}
+              </Button>
+            )}
+            <Button onClick={launch}>
+              <Icon name="restart" /> {fr.stage.restart}
+            </Button>
+            <dl className="hud">
+              <div>
+                <dt>{fr.stage.combo}</dt>
+                <dd ref={combo}>0</dd>
+              </div>
+              <div>
+                <dt>{fr.stage.accuracy}</dt>
+                <dd ref={accuracy}>0 %</dd>
+              </div>
+            </dl>
+          </>
+        )}
+        {mode === 'flow' && (
+          <>
+            <div className="beats" ref={beats} role="img" aria-label={fr.stage.beat}>
+              {Array.from({ length: chart.beatsPerBar }, (_, i) => (
+                <span key={i} className={i === 0 ? 'beat beat-first' : 'beat'} />
+              ))}
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={click} onChange={(e) => setClick(e.target.checked)} />
+              {fr.stage.click}
+            </label>
+          </>
+        )}
+        {speed < 1 && <span className="chip">{fr.stage.speed(Math.round(speed * 100))}</span>}
+      </div>
+
+      <div className="stage-frame">
+        <StageCanvas instrument={chart.instrument} chart={chart} label={fr.stage.stageLabel(chart.title)} frame={frame} />
+        <div className="countdown" ref={countdown} aria-hidden="true" />
+      </div>
+
+      <p className="stage-status" role="status">
+        <strong>{STATUS_TEXT[status]}</strong> {isVirtual(source) ? fr.stage.keyboardHint : fr.stage.realHint}
+      </p>
+      {source === 'mic' && (
+        <p className="stage-status">
+          {fr.onboarding.headphones} {mode === 'flow' && fr.stage.micClick}
+        </p>
+      )}
+      <p className="stage-status rotate-hint">{fr.stage.rotate}</p>
+      {onSkip && (
+        <Button variant="quiet" onClick={onSkip}>
+          {fr.stage.skipStep}
+        </Button>
+      )}
+    </div>
+  );
+}

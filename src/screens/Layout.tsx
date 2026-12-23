@@ -1,0 +1,70 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { href, useRoute } from '../app/router';
+import { services } from '../app/services';
+import { fr } from '../i18n/fr';
+import '../ui';
+import { useApp } from './store';
+import './screens.css';
+
+const NAV: (keyof typeof fr.nav)[] = ['home', 'adventure', 'songs', 'freePlay', 'miniGames', 'tools', 'settings'];
+
+export default function Layout({ children }: { children: ReactNode }) {
+  const { name, param } = useRoute();
+  const load = useApp((s) => s.load);
+  const previous = useRef(`${name}/${param ?? ''}`);
+  // En leçon, pas de menu : rien ne distrait du jeu.
+  const focused = name === 'lesson';
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Le son ne peut démarrer que sur un geste : le premier clic ou la première touche suffit.
+  useEffect(() => {
+    const unlock = () => void services.audio.unlock();
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    return () => {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+  }, []);
+
+  // Après un changement de page, lecteur d'écran et clavier repartent du titre.
+  useEffect(() => {
+    const route = `${name}/${param ?? ''}`;
+    if (previous.current === route) return;
+    previous.current = route;
+    const title = document.querySelector<HTMLElement>('main h1');
+    title?.setAttribute('tabindex', '-1');
+    title?.focus();
+  }, [name, param]);
+
+  return (
+    <>
+      <button type="button" className="btn skip" onClick={() => document.getElementById('contenu')?.focus()}>
+        {fr.app.skip}
+      </button>
+      <header className="top">
+        <a className="brand" href="#/">
+          <img src="/icons/icon.svg" alt="" />
+          {fr.app.name}
+        </a>
+        {!focused && (
+          <nav aria-label={fr.app.nav}>
+            <ul>
+              {NAV.map((route) => (
+                <li key={route}>
+                  <a href={href(route)} aria-current={name === route ? 'page' : undefined}>
+                    {fr.nav[route]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </header>
+      {children}
+    </>
+  );
+}
