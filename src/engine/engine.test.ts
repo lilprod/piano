@@ -135,6 +135,7 @@ describe('déroulement', () => {
       chartId: 'test',
       instrument: 'piano',
       context: 'real',
+      mode: 'flow',
       aid: 'full',
       speed: 1,
       accuracy: 0.95,
