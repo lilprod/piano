@@ -15,7 +15,7 @@ const SONG_ID = new RegExp(`^${INSTRUMENT_LABEL}-song-[a-z0-9-]+$`);
 /** Aide du défi par monde, pour les leçons puis pour le concert (docs/PROGRAMME.md). */
 const WORLD_AID: AidLevel[] = ['full', 'partial', 'partial', 'score', 'score', 'score'];
 const CONCERT_AID: AidLevel[] = ['score', 'score', 'score', 'memory', 'memory', 'memory'];
-const WORLD_COUNT: Record<Instrument, number> = { piano: 5, guitar: 5 };
+const WORLD_COUNT: Record<Instrument, number> = { piano: 6, guitar: 5 };
 const SONG_COUNT = 6;
 
 type Report = (message: string) => void;

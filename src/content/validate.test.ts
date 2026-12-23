@@ -21,12 +21,12 @@ describe('contenu', () => {
     expect(validateContent(contentData)).toEqual([]);
   });
 
-  it('compte 50 leçons et 12 chansons', () => {
-    expect(contentData.lessons).toHaveLength(50);
+  it('compte 55 leçons et 12 chansons', () => {
+    expect(contentData.lessons).toHaveLength(55);
     expect(contentData.charts.filter((c) => c.kind === 'song')).toHaveLength(12);
     const catalog = createContentCatalog();
-    for (const instrument of ['piano', 'guitar'] as const) {
-      expect(catalog.worlds(instrument).map((w) => w.lessonIds.length)).toEqual([5, 5, 5, 5, 5]);
+    for (const [instrument, count] of [['piano', 6], ['guitar', 5]] as const) {
+      expect(catalog.worlds(instrument).map((w) => w.lessonIds.length)).toEqual(Array(count).fill(5));
       expect(catalog.songs(instrument)).toHaveLength(6);
     }
   });
@@ -41,6 +41,45 @@ describe('contenu', () => {
     }
     expect((['C', 'G', 'D', 'Em', 'Am'] as const).every((name) => catalog.chordShape(name))).toBe(true);
     expect(catalog.lesson('inconnue')).toBeUndefined();
+  });
+});
+
+describe('gammes et accords au piano', () => {
+  const fingers = (id: string, from: number, count: number) =>
+    contentData.charts
+      .find((c) => c.id === id)!
+      .notes.slice(from, from + count)
+      .map((note) => note.finger)
+      .join('');
+
+  it('ont des doigtés justes', () => {
+    expect(fingers('piano-5-2-ex1', 0, 16)).toBe('1231234554321321');
+    expect(fingers('piano-5-3-ex1', 0, 16)).toBe('5432132112312345');
+    expect(fingers('piano-5-4-ex1', 0, 16)).toBe('1231234554321321');
+  });
+
+  it('indiquent un doigt sur chaque note des mondes 5 et 6', () => {
+    const notes = contentData.charts.filter((c) => /^piano-[56]-/.test(c.id)).flatMap((c) => c.notes);
+    expect(notes.length).toBeGreaterThan(0);
+    expect(notes.filter((note) => note.finger === undefined)).toEqual([]);
+  });
+
+  it.each([
+    ['C', '531'],
+    ['F', '521'],
+    ['G', '531'],
+    ['Am', '531'],
+    ['Dm', '531'],
+    ['Em', '521'],
+  ])('place les doigts de l’accord %s', (name, expected) => {
+    const groups = contentData.charts
+      .filter((c) => c.instrument === 'piano')
+      .flatMap((c) => c.notes)
+      .filter((note) => note.chord === name);
+    expect(groups.length).toBeGreaterThan(0);
+    for (let i = 0; i < groups.length; i += 3) {
+      expect(groups.slice(i, i + 3).map((note) => note.finger).join('')).toBe(expected);
+    }
   });
 });
 
@@ -63,6 +102,7 @@ describe('validateur', () => {
     ['schéma faux', (d) => (d.chordShapes.find((s) => s.name === 'Em')!.frets[0] = 1), 'ne donnent pas'],
     ['leçon manquante', (d) => (d.lessons = d.lessons.filter((l) => l.id !== 'piano-4-5')), 'leçon piano-4-5 manquante'],
     ['chanson manquante', (d) => (d.charts = d.charts.filter((c) => c.id !== 'guitar-song-amazing-grace')), '5 chansons de guitar'],
+    ['monde hors programme', (d) => d.lessons.push({ ...lesson(d, 'guitar-5-1'), id: 'guitar-6-1' }), 'hors programme'],
     ['exercice orphelin', (d) => d.charts.push({ ...chart(d, 'piano-1-1-ex1'), id: 'piano-1-1-ex9' }), 'jamais utilisé'],
   ];
   it.each(cases)('signale : %s', (_, damage, message) => {
