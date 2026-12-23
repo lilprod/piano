@@ -39,7 +39,7 @@ describe('validateur', () => {
     ['identifiant en double', (d) => d.lessons.push(d.lessons[0]!), 'Identifiant en double'],
     ['note en double', (d) => (chart(d, 'piano-1-1-ex1').notes[1]!.id = 'piano-1-1-ex1-n1'), 'en double'],
     ['référence absente', (d) => (d.charts = d.charts.filter((c) => c.id !== 'piano-1-1-ex1')), 'morceau inconnu'],
-    ['leçon de monde absente', (d) => d.worlds[0]!.lessonIds.push('piano-1-2'), 'leçon inconnue'],
+    ['leçon de monde absente', (d) => d.worlds[0]!.lessonIds.push('piano-1-9'), 'leçon inconnue'],
     ['prérequis inconnu', (d) => lesson(d, 'piano-1-1').requires.push('piano-9-9'), 'prérequis inconnu'],
     ['cycle', (d) => lesson(d, 'piano-1-1').requires.push('piano-1-1'), 'cycle'],
     ['notes non triées', (d) => chart(d, 'piano-1-1-ex1').notes.reverse(), 'non triées'],

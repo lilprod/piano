@@ -1,20 +1,29 @@
-import type { World } from '../contracts';
+import type { Chart, Instrument, World } from '../contracts';
 import { CHORD_SHAPES } from './chords';
-import { guitar11 } from './lessons/guitar-1-1';
-import { piano11 } from './lessons/piano-1-1';
+import { guitar1 } from './lessons/guitar-1';
+import { piano1 } from './lessons/piano-1';
 import type { ContentData, LessonUnit } from './types';
 
-const units: LessonUnit[] = [piano11, guitar11];
+const units: LessonUnit[] = [...piano1, ...guitar1];
+const songs: Chart[] = [];
 
-const worlds: World[] = [
-  { id: 'piano-1', instrument: 'piano', order: 1, title: 'Les premières touches', lessonIds: ['piano-1-1'] },
-  { id: 'guitar-1', instrument: 'guitar', order: 1, title: 'Les cordes à vide', lessonIds: ['guitar-1-1'] },
-];
+const WORLD_TITLES: Record<Instrument, string[]> = {
+  piano: ['Les premières touches', 'Les cinq doigts', 'Les deux mains', 'Ensemble'],
+  guitar: ['Les cordes à vide', 'Les premières cases', 'Les accords', 'La rythmique'],
+};
+
+const worlds: World[] = (['piano', 'guitar'] as const).flatMap((instrument) =>
+  WORLD_TITLES[instrument].flatMap((title, index) => {
+    const id = `${instrument}-${index + 1}`;
+    const lessonIds = units.filter((unit) => unit.lesson.worldId === id).map((unit) => unit.lesson.id);
+    return lessonIds.length > 0 ? [{ id, instrument, order: index + 1, title, lessonIds }] : [];
+  }),
+);
 
 export const contentData: ContentData = {
   worlds,
   lessons: units.map((unit) => unit.lesson),
-  charts: units.flatMap((unit) => unit.exercises),
+  charts: [...units.flatMap((unit) => unit.exercises), ...songs],
   chordShapes: Object.values(CHORD_SHAPES),
   teaches: Object.fromEntries(units.map((unit) => [unit.lesson.id, unit.teaches])),
 };
