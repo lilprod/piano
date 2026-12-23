@@ -125,6 +125,8 @@ export class NoteTracker {
   /** Notes jouées récemment, qui résonnent peut-être encore. */
   private ringing: { midi: number; until: number; peakDb: number }[] = [];
   private events: TrackedNote[] = [];
+  /** Instants des attaques repérées dans le dernier bloc, avec ou sans hauteur (calibration). */
+  readonly attacks: number[] = [];
   /** Correspondance entre le compteur d'échantillons et l'horloge de l'appelant. */
   private anchorSample = 0;
   private anchorTime = 0;
@@ -148,6 +150,7 @@ export class NoteTracker {
     this.anchorSample = this.samples;
     this.anchorTime = blockTime;
     this.events = [];
+    this.attacks.length = 0;
     for (let i = 0; i < block.length; i++) {
       if (this.decimator.push(block[i]!)) this.pushSample(this.decimator.value);
     }
@@ -206,6 +209,7 @@ export class NoteTracker {
     const stronger = this.pending && flux > STRONGER_ATTACK * this.pending.flux;
     if (novel && (stronger || (!this.pending && !this.novel))) {
       const sample = this.steepestRise();
+      this.attacks.push(this.timeOf(sample));
       this.pending = {
         sample,
         flux,

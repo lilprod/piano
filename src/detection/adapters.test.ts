@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InputError, PlayerEvent, TunerReading } from '../contracts';
-import { createLatencyCalibrator, createMicAdapter, createTuner } from './index';
+import { createMicAdapter, createTuner } from './index';
 
 class FakeTrack extends EventTarget {
   readyState = 'live';
@@ -209,22 +209,5 @@ describe('accordeur', () => {
     await tuner.start();
     track.unplug();
     expect(onError).toHaveBeenCalledWith({ code: 'device-lost', detail: 'Micro USB' });
-  });
-});
-
-describe('calibration', () => {
-  it('garde une latence par source', () => {
-    const calibrator = createLatencyCalibrator();
-    calibrator.set('mic', 85);
-    expect(calibrator.get('mic')).toBe(85);
-    expect(calibrator.get('midi')).toBe(0);
-    calibrator.set('mic', NaN);
-    expect(calibrator.get('mic')).toBe(0);
-  });
-
-  it('refuse de mesurer avant la phase 2', async () => {
-    await expect(createLatencyCalibrator().measure('mic')).rejects.toMatchObject({
-      code: 'unsupported',
-    });
   });
 });

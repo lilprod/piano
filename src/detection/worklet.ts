@@ -3,8 +3,10 @@ import type { TunerReading } from '../contracts';
 import { NoteTracker, type TrackedNote } from './note-tracker';
 import { TunerAnalyzer } from './tuner-analyzer';
 
-export type DetectionMode = 'notes' | 'tuner';
+/** « attacks » : instants des attaques seulement, pour mesurer la latence. */
+export type DetectionMode = 'notes' | 'tuner' | 'attacks';
 export type NotesMessage = TrackedNote[];
+export type AttacksMessage = number[];
 export type TunerMessage = (TunerReading | null)[];
 
 // TypeScript ne décrit pas la portée globale d'un AudioWorklet.
@@ -25,12 +27,16 @@ class DetectionProcessor extends AudioWorkletProcessor {
 
   constructor(options: AudioWorkletNodeOptions) {
     super();
-    if ((options.processorOptions as { mode: DetectionMode }).mode === 'tuner') {
+    const { mode } = options.processorOptions as { mode: DetectionMode };
+    if (mode === 'tuner') {
       const analyzer = new TunerAnalyzer(sampleRate);
       this.analyse = (block) => analyzer.process(block);
     } else {
       const tracker = new NoteTracker(sampleRate);
-      this.analyse = (block) => tracker.process(block, currentTime);
+      this.analyse = (block) => {
+        const events = tracker.process(block, currentTime);
+        return mode === 'attacks' ? tracker.attacks : events;
+      };
     }
     this.port.onmessage = () => {
       this.running = false;
