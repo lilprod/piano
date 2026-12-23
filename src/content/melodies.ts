@@ -25,13 +25,15 @@ export const GRACE_CHORDS = 'G G C G G Em D D G G C G Em D G G';
 export const strumQuarters = (chords: string): string =>
   chords.split(' ').map((chord) => `${chord} ${chord} ${chord}`).join(' | ');
 
-/** « Joy to the World » en do, de do4 à do5. La guitare le joue une octave plus bas. */
-export const JOY = [
-  'C5:2 B4:1.5 A4:0.5 | G4:3 F4 | E4:2 D4:2 | C4:3 G4 | A4:3 A4 | B4:3 B4',
-  'C5:2 C5 C5 | B4 A4 G4 G4 | G4:1.5 F4:0.5 E4 C5 | C5 B4 A4 G4 | G4:1.5 F4:0.5 E4 E4',
-  'E4 E4 E4 E4:0.5 F4:0.5 | G4:3 F4:0.5 E4:0.5 | D4 D4 D4 D4:0.5 E4:0.5 | F4:3 E4:0.5 D4:0.5',
-  'C4 C5:2 A4 | G4:1.5 F4:0.5 E4 F4 | E4:2 D4:2 | C4:4',
+/** « Joy to the World » en do, de do4 à do5, avec les doigts de la main droite. */
+export const JOY_RIGHT = [
+  'C5:2/5 B4:1.5/4 A4:0.5/3 | G4:3/2 F4/1 | E4:2/3 D4:2/2 | C4:3/1 G4/2 | A4:3/3 A4/3 | B4:3/4 B4/4',
+  'C5:3/5 C5/5 | C5/5 B4/4 A4/3 G4/2 | G4:1.5/3 F4:0.5/2 E4/1 C5/5 | C5/5 B4/4 A4/3 G4/2 | G4:1.5/3 F4:0.5/2 E4/1 E4/3',
+  'E4/3 E4/3 E4/3 E4:0.5/3 F4:0.5/4 | G4:3/5 F4:0.5/4 E4:0.5/3 | D4/2 D4/2 D4/2 D4:0.5/2 E4:0.5/3 | F4:3/4 E4:0.5/3 D4:0.5/2',
+  'C4/1 C5:2/5 A4/3 | G4:1.5/2 F4:0.5/1 E4/3 F4/4 | E4:2/3 D4:2/2 | C4:4/1',
 ].join(' | ');
+/** Le même air sans doigts, pour la guitare, qui le joue une octave plus bas. */
+export const JOY = JOY_RIGHT.replace(/\/\d/g, '');
 
 /** Chaque note descend d'une octave : C4 devient C3. */
 export const octaveDown = (bars: string): string =>

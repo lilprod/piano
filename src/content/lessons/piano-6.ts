@@ -26,7 +26,7 @@ export const piano6: LessonUnit[] = [
       { title: 'Soleil et nuage', voices: [triads('C Am C Am')] },
       {
         title: 'La rêverie',
-        voices: [right('E4 G4 E4:2 | E4 A4/5 E4:2 | G4 F4 E4 D4 | C4 D4 E4:2'), triads('C Am C Am')],
+        voices: [right('E4 G4 E4:2 | E4/2 A4/5 E4:2/2 | G4 F4 E4 D4 | C4 D4 E4:2'), triads('C Am C Am')],
       },
     ],
     teaches: { chords: ['Am'] },
@@ -49,7 +49,7 @@ export const piano6: LessonUnit[] = [
       { title: 'La marche douce', voices: [triads('Am Dm F Am')] },
       {
         title: 'Sous la pluie',
-        voices: [right('C4 E4 A4:2/5 | F4 E4 D4:2 | F4 G4 A4/5 F4 | E4:2 C4:2'), triads('Am Dm F Am')],
+        voices: [right('C4 E4/2 A4:2/5 | F4/3 E4/2 D4:2/1 | F4/3 G4/4 A4/5 F4/3 | E4:2/2 C4:2/1'), triads('Am Dm F Am')],
       },
     ],
     teaches: { chords: ['Dm'] },
@@ -93,12 +93,12 @@ export const piano6: LessonUnit[] = [
     exercises: [
       {
         title: 'La boucle',
-        voices: [right('E4 D4 C4 E4 | A4:2/5 E4:2 | F4 G4 A4/5 F4 | G4:4'), triads('C Am F G')],
+        voices: [right('E4 D4 C4 E4/2 | A4:2/5 E4:2/2 | F4/3 G4/4 A4/5 F4/3 | G4:4/4'), triads('C Am F G')],
       },
       {
         title: 'La balade',
         voices: [
-          right('A4/5 G4 E4:2 | F4 E4 D4:2 | E4 F4 G4 E4 | A4:4/5 | C4 E4 A4:2/5 | D4 F4 A4:2/5 | G4 F4 E4 D4 | E4:4'),
+          right('A4/5 G4/4 E4:2/2 | F4/3 E4/2 D4:2/1 | E4/2 F4/3 G4/4 E4/2 | A4:4/5 | C4 E4/2 A4:2/5 | D4/1 F4/3 A4:2/5 | G4/4 F4/3 E4/2 D4/1 | E4:4/2'),
           triads('Am Dm Em Am Am Dm Em Am'),
         ],
       },
@@ -115,10 +115,10 @@ export const piano6: LessonUnit[] = [
         voices: [
           right(
             [
-              'E4 G4 E4 C4 | A4:2/5 E4:2 | F4 A4/5 G4 F4 | G4:2 D4:2',
+              'E4 G4 E4 C4 | A4:2/5 E4:2/2 | F4/3 A4/5 G4/4 F4/3 | G4:2/4 D4:2/1',
               'E4 F4 G4 E4 | G4:2 E4:2 | F4 E4 D4 C4 | D4:4',
-              'C4 E4 A4:2/5 | D4 F4 A4:2/5 | G4 F4 E4 D4 | E4:2 C4:2',
-              'F4 G4 A4/5 F4 | F4 E4 D4:2 | D4 E4 F4 D4 | C4:4',
+              'C4 E4/2 A4:2/5 | D4/1 F4/3 A4:2/5 | G4/4 F4/3 E4/2 D4/1 | E4:2 C4:2',
+              'F4/3 G4/4 A4/5 F4/3 | F4/3 E4/2 D4:2/1 | D4 E4 F4 D4 | C4:4',
             ].join(' | '),
           ),
           triads('C Am F G C Em F G Am Dm Em Am F Dm G C'),

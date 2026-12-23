@@ -1,15 +1,7 @@
-import { JOY } from '../melodies';
+import { JOY_RIGHT } from '../melodies';
 import { ORIGINS } from '../origins';
 import type { LessonUnit } from '../types';
-import type { Voice } from '../notation';
 import { scale, unit } from '../unit';
-
-/** Doigté de la gamme de do : le pouce sur do et sur fa. */
-export const joyRight = (bars: string): Voice => ({
-  hand: 'right',
-  fingers: { C4: 1, D4: 2, E4: 3, F4: 1, G4: 2, A4: 3, B4: 4, C5: 5 },
-  bars,
-});
 
 const UP = 'C4/1 D4/2 E4/3 F4/1 | G4/2 A4/3 B4/4 C5/5';
 const DOWN = 'C5/5 B4/4 A4/3 G4/2 | F4/1 E4/3 D4/2 C4/1';
@@ -118,6 +110,6 @@ export const piano5: LessonUnit[] = [
     title: 'Concert : Joy to the World',
     goal: 'Joue un grand air qui commence par ta gamme.',
     explain: 'C’est ton concert ! Le début, c’est la gamme de do qui descend. Tu la connais déjà.',
-    exercises: [{ title: 'Joy to the World', origin: ORIGINS.joy, voices: [joyRight(JOY)] }],
+    exercises: [{ title: 'Joy to the World', origin: ORIGINS.joy, voices: [scale('right', JOY_RIGHT)] }],
   }),
 ];
