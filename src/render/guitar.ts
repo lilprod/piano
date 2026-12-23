@@ -14,17 +14,20 @@ import {
 } from './fretboard';
 import { dueNotes, recentResults } from './marks';
 import { chordLabel, noteName } from './names';
-import { disc, judgementColor, judgementMark, line, roundedRect, type Ctx } from './shapes';
+import { DIMMED, forEachBound, forEachShown } from './passage';
+import { disc, judgementColor, judgementMark, line, repeatSign, roundedRect, type Ctx } from './shapes';
 import { paintTabPage } from './tabPage';
 
 /** Temps du morceau visibles après le repère de lecture. */
 const BEATS_AHEAD = 4;
-const FRET_NUMBERS_HEIGHT = 18;
+/** Sous cette hauteur (téléphone à l'horizontale), la scène passe en disposition serrée. */
+const COMPACT_HEIGHT = 300;
 const LABEL_WIDTH = 34;
 const INLAYS = [3, 5, 7, 9, 12];
 
 export class GuitarRenderer extends CanvasRenderer {
   private neck: Neck | null = null;
+  private numbersHeight = 18;
   /** Dernière position touchée pour chaque hauteur : la même note existe sur plusieurs cordes. */
   private touched = new Map<number, Position>();
 
@@ -32,12 +35,20 @@ export class GuitarRenderer extends CanvasRenderer {
     const highest = this.timeline.notes.reduce((max, note) => Math.max(max, positionOf(note)?.fret ?? 0), 0);
     const fit = Math.min(12, Math.max(4, Math.floor(this.width / 56) - 1));
     const frets = Math.max(fit, highest);
-    const room = Math.max(0, this.height - FRET_NUMBERS_HEIGHT);
-    // Avec un morceau, la tablature garde de quoi rester lisible même sur une scène basse.
-    const tabMinimum = Math.min(110, this.height * 0.5);
-    const height = this.chart
-      ? Math.min(330, room - tabMinimum, Math.max(this.height * 0.48, Math.min(264, this.height * 0.6)))
-      : Math.min(384, room);
+    const compact = this.height < COMPACT_HEIGHT;
+    this.numbersHeight = compact ? 14 : 18;
+    const room = Math.max(0, this.height - this.numbersHeight);
+    let height: number;
+    if (!this.chart) height = Math.min(384, room);
+    else if (compact) {
+      // La tablature prend juste ce qu'il lui faut : le manche, où l'on joue, a le reste.
+      const tab = this.chordHeader() + this.compactSpacing() * 5 + 18;
+      height = Math.max(room * 0.4, room - tab);
+    } else {
+      // Avec un morceau, la tablature garde de quoi rester lisible même sur une scène basse.
+      const tabMinimum = Math.min(110, this.height * 0.5);
+      height = Math.min(330, room - tabMinimum, Math.max(this.height * 0.48, Math.min(264, this.height * 0.6)));
+    }
     this.neck = {
       top: room - height,
       width: this.width,
@@ -46,6 +57,15 @@ export class GuitarRenderer extends CanvasRenderer {
       frets,
       leftHanded: this.leftHanded,
     };
+  }
+
+  /** Place du nom des accords au-dessus de la tablature, en disposition serrée. */
+  private chordHeader(): number {
+    return this.timeline.notes.some((note) => note.chord) ? 16 : 0;
+  }
+
+  private compactSpacing(): number {
+    return Math.min(16, Math.max(11, this.height * 0.065));
   }
 
   protected locate(x: number, y: number): number | null {
@@ -74,6 +94,8 @@ export class GuitarRenderer extends CanvasRenderer {
         theme: this.theme,
         timeline: this.timeline,
         state,
+        passage: this.loop,
+        beat: this.viewBeat(state),
         barBeats: this.chart!.beatsPerBar,
         width: this.width,
         height: neck.top,
@@ -92,14 +114,26 @@ export class GuitarRenderer extends CanvasRenderer {
 
   private paintScrollingTab(ctx: Ctx, neck: Neck, state: EngineState | null, aid: AidLevel): void {
     const { theme } = this;
-    const header = Math.min(26, neck.top * 0.2);
-    const spacing = Math.max(1, Math.min(36, (neck.top - header - 10) / 5));
-    const top = header + Math.max(0, (neck.top - header - spacing * 5) / 2);
+    const compact = this.height < COMPACT_HEIGHT;
+    let spacing: number;
+    let radius: number;
+    let top: number;
+    if (compact) {
+      const header = this.chordHeader();
+      spacing = Math.max(1, Math.min(this.compactSpacing(), (neck.top - header - 18) / 5));
+      // Les pastilles débordent un peu sur les lignes voisines : leur chiffre reste lisible.
+      radius = Math.max(8, spacing * 0.52);
+      top = header + Math.max(radius, (neck.top - header - spacing * 5) / 2);
+    } else {
+      const header = Math.min(26, neck.top * 0.2);
+      spacing = Math.max(1, Math.min(36, (neck.top - header - 10) / 5));
+      radius = Math.max(5, Math.min(16, spacing * 0.48));
+      top = header + Math.max(0, (neck.top - header - spacing * 5) / 2);
+    }
     const lineY = (string: number) => top + (string - 1) * spacing;
     const playX = LABEL_WIDTH + Math.max(28, this.width * 0.12);
     const perBeat = (this.width - playX) / BEATS_AHEAD;
-    const radius = Math.max(5, Math.min(16, spacing * 0.48));
-    const beat = state?.beat ?? 0;
+    const beat = this.viewBeat(state);
     const xOf = (at: number) => playX + (at - beat) * perBeat;
 
     ctx.lineWidth = 1;
@@ -111,6 +145,13 @@ export class GuitarRenderer extends CanvasRenderer {
       const x = xOf(at) - radius - 4;
       if (x > LABEL_WIDTH) line(ctx, x, lineY(1), x, lineY(6));
     }
+    const from = beat - (playX - LABEL_WIDTH) / perBeat;
+    const cross = { from: lineY(1) - 3, to: lineY(6) + 3, dots: [lineY(2) + spacing / 2, lineY(4) + spacing / 2] };
+    forEachBound(from, beat + BEATS_AHEAD, this.loop, this.playing(state), (at, side) => {
+      // Comme les barres de mesure, la reprise précède la note du temps où elle tombe.
+      const x = xOf(at) - radius - 4;
+      if (x > LABEL_WIDTH) repeatSign(ctx, x, side === 'start' ? 1 : -1, cross, theme.stageText);
+    });
     ctx.strokeStyle = theme.hitLine;
     ctx.lineWidth = 4;
     line(ctx, playX, lineY(1) - radius, playX, lineY(6) + radius);
@@ -118,13 +159,13 @@ export class GuitarRenderer extends CanvasRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.stageTextMuted;
-    ctx.font = this.font(Math.min(14, spacing * 0.8));
+    ctx.font = this.font(Math.min(14, Math.max(10, spacing * 0.8)));
     OPEN_STRINGS.forEach((midi, index) => {
       ctx.fillText(noteName(midi, this.noteNames), LABEL_WIDTH / 2, lineY(index + 1));
     });
 
     this.paintTabNotes(ctx, state, aid, {
-      from: beat - (playX - LABEL_WIDTH) / perBeat,
+      from,
       to: beat + BEATS_AHEAD,
       xOf,
       lineY,
@@ -167,26 +208,27 @@ export class GuitarRenderer extends CanvasRenderer {
     type Dot = { note: ChartNote; position: Position; x: number; y: number };
     const pending: Dot[] = [];
     const judged: Dot[] = [];
-    const chords: { name: ChordName; x: number }[] = [];
+    const outside: Dot[] = [];
+    const chords: { name: ChordName; x: number; dimmed: boolean }[] = [];
     let chordBeat = Number.NaN;
     let chordX = -Infinity;
     /** Dernière pastille par corde : des notes superposées ne sont pas redessinées. */
     const lastX = new Map<number, number>();
 
-    this.timeline.forEachIn(view.from, view.to, (note) => {
+    forEachShown(this.timeline, view.from, view.to, this.loop, this.playing(state), (note, at, dimmed, repeat) => {
       const position = positionOf(note);
       if (!position) return;
-      const x = xOf(note.startBeat);
+      const x = xOf(at);
       if (x < LABEL_WIDTH + radius) return;
-      if (note.chord && note.startBeat !== chordBeat && x - chordX >= 24) {
-        chordBeat = note.startBeat;
+      if (note.chord && at !== chordBeat && x - chordX >= 24) {
+        chordBeat = at;
         chordX = x;
-        chords.push({ name: note.chord, x });
+        chords.push({ name: note.chord, x, dimmed });
       }
       const previous = lastX.get(position.string);
       if (previous !== undefined && x - previous < radius) return;
       lastX.set(position.string, x);
-      const list = state?.results.has(note.id) ? judged : pending;
+      const list = dimmed ? outside : !repeat && state?.results.has(note.id) ? judged : pending;
       list.push({ note, position, x, y: lineY(position.string) });
     });
 
@@ -194,10 +236,14 @@ export class GuitarRenderer extends CanvasRenderer {
     ctx.textBaseline = 'middle';
     ctx.font = this.font(15);
     ctx.fillStyle = theme.stageText;
-    for (const chord of chords) ctx.fillText(chordLabel(chord.name, this.noteNames), chord.x, lineY(1) - radius - 10);
+    const chordY = lineY(1) - radius - (this.height < COMPACT_HEIGHT ? 7 : 10);
+    for (const chord of chords) {
+      ctx.globalAlpha = chord.dimmed ? DIMMED : 1;
+      ctx.fillText(chordLabel(chord.name, this.noteNames), chord.x, chordY);
+    }
 
-    for (const dots of [judged, pending]) {
-      const alpha = dots === judged ? 0.35 : 1;
+    for (const dots of [outside, judged, pending]) {
+      const alpha = dots === outside ? DIMMED : dots === judged ? 0.35 : 1;
       ctx.fillStyle = theme.handRight;
       ctx.globalAlpha = alpha * 0.55;
       ctx.beginPath();
@@ -217,9 +263,9 @@ export class GuitarRenderer extends CanvasRenderer {
       ctx.fillStyle = theme.onHand;
       ctx.font = this.font(radius * 1.25);
       for (const { position, x, y } of dots) ctx.fillText(String(position.fret), x, y);
-      if (aid === 'full' && radius >= 8) {
+      if (aid === 'full' && radius >= 8 && dots !== outside) {
         ctx.fillStyle = theme.stageText;
-        ctx.font = this.font(radius * 0.9);
+        ctx.font = this.font(Math.max(10, radius * 0.9));
         for (const { note, x, y } of dots) {
           if (note.finger) ctx.fillText(String(note.finger), x + radius + 6, y - radius * 0.6);
         }
@@ -272,24 +318,26 @@ export class GuitarRenderer extends CanvasRenderer {
     ctx.font = this.font(12);
     ctx.fillStyle = theme.stageTextMuted;
     for (let fret = 1; fret <= neck.frets; fret += 1) {
-      ctx.fillText(String(fret), centerX(neck, fret), neck.top + height + FRET_NUMBERS_HEIGHT / 2);
+      ctx.fillText(String(fret), centerX(neck, fret), neck.top + height + this.numbersHeight / 2);
     }
     if (!labels) return;
     ctx.fillStyle = theme.stageText;
     // Au-dessus de la corde ; dessus quand les rangées sont trop serrées.
     const lift = neck.rowHeight >= 30 ? neck.rowHeight * 0.22 : 0;
-    ctx.font = this.font(Math.min(12, neck.rowHeight * 0.65));
+    ctx.font = this.font(Math.min(12, Math.max(10, neck.rowHeight * 0.65)));
     OPEN_STRINGS.forEach((midi, index) => {
       ctx.fillText(noteName(midi, this.noteNames), centerX(neck, 0), stringY(neck, index + 1) - lift);
     });
   }
 
   private markerRadius(neck: Neck): number {
-    return Math.min(17, neck.rowHeight * 0.45, neck.columnWidth * 0.4);
+    // Sur des rangées serrées, le repère déborde un peu pour garder un texte lisible.
+    const fit = Math.max(neck.rowHeight * 0.45, Math.min(9, neck.rowHeight * 0.65));
+    return Math.min(17, fit, neck.columnWidth * 0.4);
   }
 
   private paintTargets(ctx: Ctx, neck: Neck, state: EngineState | null, aid: AidLevel): void {
-    const due = dueNotes(this.timeline, state);
+    const due = dueNotes(this.timeline, state, this.loop);
     const radius = this.markerRadius(neck);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -346,6 +394,11 @@ export class GuitarRenderer extends CanvasRenderer {
 
   private paintPressed(ctx: Ctx, neck: Neck, state: EngineState | null, pressed: ReadonlySet<number>): void {
     const radius = this.markerRadius(neck);
+    // Le lieu d'un toucher ne vaut que tant que la note est tenue : un accord joué ensuite au
+    // bouton doit s'afficher à sa place, pas là où le doigt était passé.
+    for (const midi of this.touched.keys()) {
+      if (!pressed.has(midi)) this.touched.delete(midi);
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const midi of pressed) {
@@ -360,7 +413,7 @@ export class GuitarRenderer extends CanvasRenderer {
       ctx.lineWidth = 3;
       ctx.stroke();
       ctx.fillStyle = this.theme.keyLabel;
-      ctx.font = this.font(radius * 0.85);
+      ctx.font = this.font(Math.max(10, radius * 0.85));
       ctx.fillText(noteName(midi, this.noteNames), x, y);
     }
   }

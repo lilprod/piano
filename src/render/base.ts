@@ -1,5 +1,6 @@
 /** Partie commune aux rendus : canvas, taille, thème, dessin. */
-import type { AidLevel, Chart, EngineState, RendererOptions, StageRenderer } from '../contracts';
+import type { AidLevel, Chart, EngineState, RendererOptions, StageRenderer, StageView } from '../contracts';
+import type { Passage } from './passage';
 import type { Ctx } from './shapes';
 import { readTheme, type Theme } from './theme';
 import { Timeline } from './timeline';
@@ -13,6 +14,9 @@ export abstract class CanvasRenderer implements StageRenderer {
   protected readonly leftHanded: boolean;
   protected readonly noteNames: 'solfege' | 'letters';
   protected readonly reducedMotion: boolean;
+  /** Réglages de `setView` : ils survivent à un `mount`. */
+  protected lowMidi: number | null = null;
+  protected loop: Passage | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private ctx: Ctx | null = null;
   private ratio = 1;
@@ -73,6 +77,26 @@ export abstract class CanvasRenderer implements StageRenderer {
     ctx.globalAlpha = 1;
   }
 
+  setView(view: StageView): void {
+    if (view.loop !== undefined) {
+      this.loop = view.loop && view.loop.toBeat > view.loop.fromBeat ? { ...view.loop } : null;
+    }
+    // Seule la note la plus grave change la géométrie, donc le toucher.
+    if (view.lowMidi !== undefined && view.lowMidi !== this.lowMidi) {
+      this.lowMidi = view.lowMidi;
+      if (this.ready()) this.layout();
+    }
+  }
+
+  /** Position montrée ; avant de commencer, le début du passage répété. */
+  protected viewBeat(state: EngineState | null): number {
+    return state && state.status !== 'idle' ? state.beat : (this.loop?.fromBeat ?? 0);
+  }
+
+  protected playing(state: EngineState | null): boolean {
+    return state !== null && state.status !== 'idle' && state.status !== 'finished';
+  }
+
   /** Coordonnées en pixels CSS depuis le coin haut gauche du canvas. */
   hitTest(x: number, y: number): number | null {
     if (!this.ready() || x < 0 || y < 0 || x >= this.width || y >= this.height) return null;
@@ -94,7 +118,9 @@ export abstract class CanvasRenderer implements StageRenderer {
   protected countdown(ctx: Ctx, state: EngineState | null, x: number, y: number, size: number, color: string): void {
     if (state?.status !== 'countdown' || !this.chart) return;
     const bar = this.chart.beatsPerBar;
-    const remaining = state.beat < 0 ? -state.beat : bar - (state.beat % bar);
+    // Une boucle décompte jusqu'à son début, qui ne tombe pas forcément sur une mesure.
+    const start = this.loop && state.beat < this.loop.fromBeat ? this.loop.fromBeat : 0;
+    const remaining = state.beat < start ? start - state.beat : bar - (state.beat % bar);
     ctx.fillStyle = color;
     ctx.font = this.font(size);
     ctx.textAlign = 'center';

@@ -4,8 +4,9 @@ import { CanvasRenderer } from './base';
 import { keyAt, keyRange, layoutKeyboard, type Key, type KeyboardLayout } from './keyboard';
 import { dueNotes, recentResults } from './marks';
 import { noteName } from './names';
+import { DIMMED, forEachBound, forEachShown } from './passage';
 import { paintStaffPage } from './staff';
-import { disc, judgementColor, judgementMark, line, roundedRect, traceHand, type Ctx } from './shapes';
+import { disc, judgementColor, judgementMark, line, repeatSign, roundedRect, traceHand, type Ctx } from './shapes';
 
 /** Temps du morceau visibles au-dessus du clavier. */
 const BEATS_AHEAD = 4;
@@ -16,7 +17,7 @@ export class PianoRenderer extends CanvasRenderer {
   private keyboard: KeyboardLayout | null = null;
 
   protected layout(): void {
-    const range = keyRange(this.timeline.notes.map((note) => note.midi), this.width);
+    const range = keyRange(this.timeline.notes.map((note) => note.midi), this.width, this.lowMidi);
     const whiteWidth = this.width / (range[1] - range[0] + 1);
     const share = this.chart ? 0.3 : 0.75;
     const height = Math.min(
@@ -42,6 +43,8 @@ export class PianoRenderer extends CanvasRenderer {
         theme: this.theme,
         timeline: this.timeline,
         state,
+        passage: this.loop,
+        beat: this.viewBeat(state),
         barBeats: this.chart!.beatsPerBar,
         width: this.width,
         height: keyboard.top,
@@ -50,7 +53,7 @@ export class PianoRenderer extends CanvasRenderer {
     }
     this.paintKeyboard(ctx, keyboard, aid, pressed);
     if (falling) {
-      for (const note of dueNotes(this.timeline, state)) this.paintTarget(ctx, keyboard, note, aid);
+      for (const note of dueNotes(this.timeline, state, this.loop)) this.paintTarget(ctx, keyboard, note, aid);
     }
     // Sur la partition, les jugements sont écrits au-dessus de la portée.
     if (!score) this.paintMarks(ctx, keyboard, state, aid);
@@ -63,7 +66,7 @@ export class PianoRenderer extends CanvasRenderer {
     const { theme, chart } = this;
     const hitY = keyboard.top;
     const perBeat = hitY / BEATS_AHEAD;
-    const beat = state?.beat ?? 0;
+    const beat = this.viewBeat(state);
     const yOf = (at: number) => hitY - (at - beat) * perBeat;
 
     // Couloirs des touches noires, puis barres de mesure.
@@ -80,10 +83,20 @@ export class PianoRenderer extends CanvasRenderer {
     }
 
     this.paintNotes(ctx, keyboard, state, aid, beat, yOf, perBeat);
+    this.paintBounds(ctx, state, beat, yOf);
 
     ctx.strokeStyle = theme.hitLine;
     ctx.lineWidth = 4;
     line(ctx, 0, hitY - 2, this.width, hitY - 2);
+  }
+
+  private paintBounds(ctx: Ctx, state: EngineState | null, beat: number, yOf: (beat: number) => number): void {
+    const dots = [14, 28, this.width - 28, this.width - 14];
+    forEachBound(beat, beat + BEATS_AHEAD, this.loop, this.playing(state), (at, side) => {
+      const cross = { from: 0, to: this.width, dots, rising: true };
+      // Le temps monte : le passage est au-dessus de son début, sous sa fin.
+      repeatSign(ctx, yOf(at), side === 'start' ? -1 : 1, cross, this.theme.stageText);
+    });
   }
 
   /** Les barres de même style se remplissent en un seul tracé, puis viennent les textes. */
@@ -98,16 +111,16 @@ export class PianoRenderer extends CanvasRenderer {
   ): void {
     const { theme } = this;
     type Box = { x: number; top: number; width: number; bottom: number };
-    type Batch = { hand: 'left' | 'right'; judged: boolean; missed: boolean; boxes: Box[] };
+    type Batch = { hand: 'left' | 'right'; alpha: number; missed: boolean; boxes: Box[] };
     const bars = new Map<string, Batch>();
     const labels: { note: ChartNote; x: number; bottom: number; size: number; height: number }[] = [];
     /** Dernière barre de chaque touche. */
     const below = new Map<number, Box>();
 
-    this.timeline.forEachIn(beat, beat + BEATS_AHEAD, (note) => {
+    forEachShown(this.timeline, beat, beat + BEATS_AHEAD, this.loop, this.playing(state), (note, at, dimmed, repeat) => {
       const key = keyboard.keys.get(note.midi);
       if (!key) return;
-      const bottom = yOf(note.startBeat);
+      const bottom = yOf(at);
       const height = Math.max(6, note.durationBeats * perBeat - 3);
       // Sur une touche, deux barres qui se recouvrent n'en font qu'une : un tracé, un nom.
       const previous = below.get(note.midi);
@@ -118,22 +131,23 @@ export class PianoRenderer extends CanvasRenderer {
       const hand = handOf(note);
       const width = Math.max(4, key.width * (key.black ? 0.95 : 0.72));
       const x = key.x + (key.width - width) / 2;
-      const result = state?.results.get(note.id);
+      const result = dimmed || repeat ? undefined : state?.results.get(note.id);
       const missed = result?.judgement === 'miss';
-      const style = `${hand}${result ? (missed ? 'm' : 'j') : ''}`;
+      const alpha = dimmed ? DIMMED : result ? 0.35 : 1;
+      const style = `${hand}${alpha}${missed}`;
       let batch = bars.get(style);
-      if (!batch) bars.set(style, (batch = { hand, judged: result !== undefined, missed, boxes: [] }));
+      if (!batch) bars.set(style, (batch = { hand, alpha, missed, boxes: [] }));
       const box = { x, top: bottom - height, width, bottom };
       batch.boxes.push(box);
       below.set(note.midi, box);
 
-      // Les textes coûtent cher : seulement quand ils sont lisibles.
+      // Les textes coûtent cher : seulement quand ils sont lisibles, et pas hors du passage.
       const size = Math.min(18, width * 0.55);
-      if (size >= 8 && height >= size + 4) labels.push({ note, x: x + width / 2, bottom, size, height });
+      if (!dimmed && size >= 8 && height >= size + 4) labels.push({ note, x: x + width / 2, bottom, size, height });
     });
 
-    for (const { hand, judged, missed, boxes } of bars.values()) {
-      ctx.globalAlpha = judged ? 0.35 : 1;
+    for (const { hand, alpha, missed, boxes } of bars.values()) {
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
       for (const { x, top, width, bottom } of boxes) traceHand(ctx, hand, x, top, width, bottom - top);
       ctx.fillStyle = hand === 'left' ? theme.handLeft : theme.handRight;

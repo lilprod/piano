@@ -33,8 +33,25 @@ function whiteMidi(index: number): number {
   return Math.floor(index / 7) * 12 + WHITE_STEPS[index % 7];
 }
 
-/** Indices des premières et dernières touches blanches à afficher. */
-export function keyRange(midis: readonly number[], width: number): [number, number] {
+/** Extrémités d'un piano à 88 touches : la0 et do8. */
+const PIANO_LOW = 21;
+const PIANO_HIGH = 108;
+
+/**
+ * Indices des premières et dernières touches blanches à afficher. `lowMidi` impose la plus grave
+ * (sans changer le nombre de touches), dans les limites d'un piano.
+ */
+export function keyRange(midis: readonly number[], width: number, lowMidi: number | null = null): [number, number] {
+  const range = autoRange(midis, width);
+  if (lowMidi === null) return range;
+  const count = range[1] - range[0] + 1;
+  const midi = Math.min(PIANO_HIGH, Math.max(PIANO_LOW, Math.round(lowMidi)));
+  const wanted = whiteIndex(isBlack(midi) ? midi - 1 : midi);
+  const low = Math.max(whiteIndex(PIANO_LOW), Math.min(whiteIndex(PIANO_HIGH) - count + 1, wanted));
+  return [low, low + count - 1];
+}
+
+function autoRange(midis: readonly number[], width: number): [number, number] {
   const wanted = Math.min(MAX_KEYS, Math.max(MIN_KEYS, Math.floor(width / COMFORT_KEY)));
   if (midis.length === 0) {
     // Jeu libre : depuis le do central, ou une octave plus bas quand la place le permet.

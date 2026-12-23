@@ -2,14 +2,14 @@
 import { positionOf } from './fretboard';
 import { PAGE_MARGIN, layoutPage } from './page';
 import { chordLabel } from './names';
-import { chartEnd, type PagePaint } from './staff';
+import { DIMMED, isOutside } from './passage';
+import { chartEnd, paintRowBounds, type PagePaint } from './staff';
 import { judgementMark, line } from './shapes';
 
 export function paintTabPage(paint: PagePaint, noteNames: 'solfege' | 'letters'): void {
-  const { ctx, theme, timeline, state, barBeats, width, height } = paint;
+  const { ctx, theme, timeline, state, passage, beat, barBeats, width, height } = paint;
   const spacing = Math.max(9, Math.min(22, height / 9));
   const header = 24;
-  const beat = state?.beat ?? 0;
   const page = layoutPage({
     beat,
     endBeat: chartEnd(timeline),
@@ -19,7 +19,7 @@ export function paintTabPage(paint: PagePaint, noteNames: 'solfege' | 'letters')
     header,
     rowHeight: spacing * 8.5,
   });
-  const size = Math.min(16, spacing * 0.95);
+  const size = Math.max(11, Math.min(16, spacing * 0.95));
 
   ctx.fillStyle = theme.paper;
   ctx.fillRect(0, 0, width, height);
@@ -35,6 +35,7 @@ export function paintTabPage(paint: PagePaint, noteNames: 'solfege' | 'letters')
     for (let at = row.fromBeat; at <= row.toBeat; at += barBeats) {
       line(ctx, page.xOfBar(row, at), lineY(1), page.xOfBar(row, at), lineY(6));
     }
+    paintRowBounds(paint, page, row, lineY(1), lineY(6), spacing);
     ctx.fillStyle = theme.ink;
     ctx.font = paint.font(spacing * 1.1);
     ['T', 'A', 'B'].forEach((letter, i) => ctx.fillText(letter, PAGE_MARGIN + 10, lineY(2 + i * 1.5)));
@@ -48,21 +49,26 @@ export function paintTabPage(paint: PagePaint, noteNames: 'solfege' | 'letters')
       if (!position || note.startBeat < row.fromBeat) return;
       const x = page.xOfNote(row, note.startBeat);
       const y = lineY(position.string);
+      const alpha = isOutside(passage, note.startBeat) ? DIMMED : 1;
       if (note.chord && note.startBeat !== chordBeat && x - chordX >= 24) {
         chordBeat = note.startBeat;
         chordX = x;
+        ctx.globalAlpha = alpha;
         ctx.fillStyle = theme.ink;
         ctx.font = paint.font(size);
         ctx.fillText(chordLabel(note.chord, noteNames), x, lineY(1) - spacing);
+        ctx.globalAlpha = 1;
       }
       if (x - (lastX.get(position.string) ?? -Infinity) < size * 0.5) return;
       lastX.set(position.string, x);
       // Le chiffre interrompt la ligne, comme sur une tablature imprimée.
       ctx.fillStyle = theme.paper;
       ctx.fillRect(x - size * 0.5, y - size * 0.55, size, size * 1.1);
+      ctx.globalAlpha = alpha;
       ctx.fillStyle = theme.ink;
       ctx.font = paint.font(size);
       ctx.fillText(String(position.fret), x, y);
+      ctx.globalAlpha = 1;
       const result = state?.results.get(note.id);
       if (result) {
         const color = result.judgement === 'miss' ? theme.inkDanger : theme.inkSuccess;

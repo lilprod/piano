@@ -94,3 +94,32 @@ export function judgementMark(ctx: Ctx, judgement: Judgement, x: number, y: numb
   }
   ctx.stroke();
 }
+
+/**
+ * Barre de reprise d'une partition : trait épais, trait fin, deux points tournés vers le passage.
+ * `inward` est le sens du passage sur l'axe du temps. La barre est verticale quand le temps va de
+ * gauche à droite, horizontale quand il monte (`rising`).
+ */
+export function repeatSign(
+  ctx: Ctx,
+  at: number,
+  inward: 1 | -1,
+  cross: { from: number; to: number; dots: readonly number[]; rising?: boolean },
+  color: string,
+): void {
+  const { from, to, dots, rising } = cross;
+  const bar = (position: number, width: number) => {
+    ctx.lineWidth = width;
+    if (rising) line(ctx, from, position, to, position);
+    else line(ctx, position, from, position, to);
+  };
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  bar(at, 4);
+  bar(at + inward * 5, 1.5);
+  for (const dot of dots) {
+    const position = at + inward * 10;
+    disc(ctx, rising ? dot : position, rising ? position : dot, 2.5);
+    ctx.fill();
+  }
+}

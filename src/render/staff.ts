@@ -1,8 +1,9 @@
 /** Partition fixe pour le piano : clé de sol, clé de fa, ou les deux. */
 import type { ChartNote, EngineState } from '../contracts';
-import { BOTTOM_STEP, figureFor, restsIn, staffStep } from './notation';
+import { BOTTOM_STEP, figureFor, restsIn, staffStep, type Figure } from './notation';
 import { PAGE_MARGIN, layoutPage, type Page, type Row } from './page';
-import { disc, judgementMark, line, type Ctx } from './shapes';
+import { DIMMED, isOutside, type Passage } from './passage';
+import { disc, judgementMark, line, repeatSign, type Ctx } from './shapes';
 import type { Theme } from './theme';
 import type { Timeline } from './timeline';
 
@@ -16,6 +17,9 @@ export interface PagePaint {
   theme: Theme;
   timeline: Timeline;
   state: EngineState | null;
+  /** Passage répété, et position qui choisit la page. */
+  passage: Passage | null;
+  beat: number;
   barBeats: number;
   width: number;
   height: number;
@@ -25,8 +29,30 @@ export interface PagePaint {
 export const chartEnd = (timeline: Timeline) =>
   timeline.notes.reduce((end, note) => Math.max(end, note.startBeat + note.durationBeats), 0);
 
+/** Barres de reprise d'une ligne de la page, entre les ordonnées `top` et `bottom`. */
+export function paintRowBounds(
+  paint: PagePaint,
+  page: Page,
+  row: Row,
+  top: number,
+  bottom: number,
+  space: number,
+): void {
+  const { passage, ctx, theme } = paint;
+  if (!passage) return;
+  const middle = (top + bottom) / 2;
+  const cross = { from: top, to: bottom, dots: [middle - space / 2, middle + space / 2] };
+  const { fromBeat, toBeat } = passage;
+  if (fromBeat >= row.fromBeat && fromBeat < row.toBeat) {
+    repeatSign(ctx, page.xOfBar(row, fromBeat), 1, cross, theme.ink);
+  }
+  if (toBeat > row.fromBeat && toBeat <= row.toBeat) {
+    repeatSign(ctx, page.xOfBar(row, toBeat), -1, cross, theme.ink);
+  }
+}
+
 export function paintStaffPage(paint: PagePaint): void {
-  const { ctx, theme, timeline, state, barBeats, width, height } = paint;
+  const { ctx, theme, timeline, state, beat, barBeats, width, height } = paint;
   const clefs: Clef[] = (['treble', 'bass'] as const).filter((clef) =>
     timeline.notes.some((note) => clefOf(note) === clef),
   );
@@ -34,7 +60,6 @@ export function paintStaffPage(paint: PagePaint): void {
   const space = Math.max(5, Math.min(12, height / (clefs.length === 2 ? 18 : 11)));
   const rowHeight = space * (clefs.length === 2 ? 17 : 11);
   const header = space * 6;
-  const beat = state?.beat ?? 0;
   const page = layoutPage({ beat, endBeat: chartEnd(timeline), barBeats, width, height, header, rowHeight });
   /** Ligne du bas d'une portée. */
   const baseY = (row: Row, clef: Clef) => row.top + space * (clefs.indexOf(clef) === 0 ? 7 : 14);
@@ -54,6 +79,7 @@ export function paintStaffPage(paint: PagePaint): void {
       line(ctx, x, top, x, bottom);
     }
     line(ctx, PAGE_MARGIN, top, PAGE_MARGIN, bottom);
+    paintRowBounds(paint, page, row, top, bottom, space);
   }
 
   // Jugements au-dessus de la portée.
@@ -105,10 +131,35 @@ function paintStaff(paint: PagePaint, page: Page, row: Row, clef: Clef, base: nu
     for (const rest of restsIn(start, barBeats, notes)) {
       const whole = rest.value === 4;
       const x = whole ? page.xOfBar(row, start) + page.measureWidth / 2 : page.xOfNote(row, rest.beat);
+      ctx.globalAlpha = isOutside(paint.passage, rest.beat) ? DIMMED : 1;
       paintRest(ctx, theme, rest.value, x, base, space);
     }
+    ctx.globalAlpha = 1;
     paintNotes(paint, page, row, clef, base, space, inside);
   }
+}
+
+/** Accord ou note seule à une position de la portée. */
+interface Stack {
+  x: number;
+  startBeat: number;
+  figure: Figure;
+  notes: ChartNote[];
+  low: number;
+  high: number;
+}
+
+/** Les croches et doubles croches d'un même temps se relient ; les autres restent seules. */
+function byBeam(stacks: Stack[]): Stack[][] {
+  const clusters: Stack[][] = [];
+  let beat = Number.NaN;
+  for (const stack of stacks) {
+    const own = stack.figure.value <= 0.5 ? Math.floor(stack.startBeat + 1e-6) : Number.NaN;
+    if (own === beat) clusters[clusters.length - 1].push(stack);
+    else clusters.push([stack]);
+    beat = own;
+  }
+  return clusters;
 }
 
 function paintNotes(
@@ -128,6 +179,7 @@ function paintNotes(
   const groups = new Map<number, ChartNote[]>();
   for (const note of notes) groups.set(note.startBeat, [...(groups.get(note.startBeat) ?? []), note]);
 
+  const stacks: Stack[] = [];
   let lastX = -Infinity;
   for (const [startBeat, group] of groups) {
     const x = page.xOfNote(row, startBeat);
@@ -136,13 +188,16 @@ function paintNotes(
     lastX = x;
     const figure = figureFor(Math.min(...group.map((note) => note.durationBeats)));
     const steps = group.map((note) => staffStep(note.midi).step);
-    const low = Math.min(...steps);
-    const high = Math.max(...steps);
-    const up = (low + high) / 2 < bottom + 4;
+    stacks.push({ x, startBeat, figure, notes: group, low: Math.min(...steps), high: Math.max(...steps) });
+  }
 
+  const alphaOf = (stack: Stack) => (isOutside(paint.passage, stack.startBeat) ? DIMMED : 1);
+  for (const stack of stacks) {
+    const { x, figure } = stack;
+    ctx.globalAlpha = alphaOf(stack);
     ctx.fillStyle = theme.ink;
     ctx.strokeStyle = theme.ink;
-    for (const note of group) {
+    for (const note of stack.notes) {
       const { step, sharp } = staffStep(note.midi);
       const y = yOf(step);
       ctx.lineWidth = 1;
@@ -172,22 +227,79 @@ function paintNotes(
         ctx.fill();
       }
     }
-
-    if (figure.value >= 4) continue;
-    const stemX = x + (up ? space * 0.62 : -space * 0.62);
-    const tip = up ? yOf(high) - space * 3.2 : yOf(low) + space * 3.2;
-    ctx.lineWidth = 1.5;
-    line(ctx, stemX, up ? yOf(low) : yOf(high), stemX, tip);
-    const flags = figure.value <= 0.25 ? 2 : figure.value <= 0.5 ? 1 : 0;
-    const away = up ? 1 : -1;
-    for (let i = 0; i < flags; i += 1) {
-      const y = tip + away * i * space * 0.8;
-      ctx.beginPath();
-      ctx.moveTo(stemX, y);
-      ctx.quadraticCurveTo(stemX + space * 1.3, y + away * space * 0.9, stemX + space * 0.8, y + away * space * 2);
-      ctx.stroke();
-    }
   }
+
+  const middle = bottom + 4;
+  for (const cluster of byBeam(stacks)) {
+    if (cluster[0].figure.value >= 4) continue;
+    // Un seul sens de hampe par groupe relié.
+    const up = (Math.min(...cluster.map((s) => s.low)) + Math.max(...cluster.map((s) => s.high))) / 2 < middle;
+    const away = up ? 1 : -1;
+    const stemX = (stack: Stack) => stack.x + away * space * 0.62;
+    const tipOf = (stack: Stack) => (up ? yOf(stack.high) - space * 3.2 : yOf(stack.low) + space * 3.2);
+    const first = cluster[0];
+    const last = cluster[cluster.length - 1];
+
+    // La barre suit la première et la dernière note, en pente douce, sans raccourcir de hampe.
+    const rise = Math.max(-space, Math.min(space, tipOf(last) - tipOf(first)));
+    const span = stemX(last) - stemX(first);
+    const slope = span > 0 ? rise / span : 0;
+    const along = (x: number) => tipOf(first) + (x - stemX(first)) * slope;
+    const shifts = cluster.map((stack) => tipOf(stack) - along(stemX(stack)));
+    const shift = up ? Math.min(...shifts) : Math.max(...shifts);
+    const beamY = (x: number) => along(x) + shift;
+
+    ctx.strokeStyle = theme.ink;
+    ctx.fillStyle = theme.ink;
+    for (const stack of cluster) {
+      ctx.globalAlpha = alphaOf(stack);
+      ctx.lineWidth = 1.5;
+      line(ctx, stemX(stack), up ? yOf(stack.low) : yOf(stack.high), stemX(stack), beamY(stemX(stack)));
+    }
+
+    if (cluster.length === 1) {
+      const flags = first.figure.value <= 0.25 ? 2 : first.figure.value <= 0.5 ? 1 : 0;
+      const x = stemX(first);
+      for (let i = 0; i < flags; i += 1) {
+        const y = beamY(x) + away * i * space * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + space * 1.3, y + away * space * 0.9, x + space * 0.8, y + away * space * 2);
+        ctx.stroke();
+      }
+      continue;
+    }
+
+    ctx.globalAlpha = Math.max(...cluster.map(alphaOf));
+    /** Barre entre deux abscisses ; `level` 1 = la seconde, côté notes. */
+    const beam = (from: number, to: number, level: number) => {
+      const offset = away * level * space * 0.75;
+      const thickness = away * space * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(from, beamY(from) + offset);
+      ctx.lineTo(to, beamY(to) + offset);
+      ctx.lineTo(to, beamY(to) + offset + thickness);
+      ctx.lineTo(from, beamY(from) + offset + thickness);
+      ctx.closePath();
+      ctx.fill();
+    };
+    beam(stemX(first), stemX(last), 0);
+    const short = (stack: Stack | undefined) => stack !== undefined && stack.figure.value <= 0.25;
+    cluster.forEach((stack, i) => {
+      if (!short(stack)) return;
+      const next = cluster[i + 1];
+      const previous = cluster[i - 1];
+      if (short(next)) beam(stemX(stack), stemX(next), 1);
+      else if (!short(previous)) {
+        // Double croche isolée : un bout de seconde barre tourné vers sa voisine.
+        const neighbor = previous ?? next;
+        const length = Math.min(space * 1.2, Math.abs(stemX(neighbor) - stemX(stack)) / 2);
+        const end = stemX(stack) + (previous ? -length : length);
+        beam(Math.min(stemX(stack), end), Math.max(stemX(stack), end), 1);
+      }
+    });
+  }
+  ctx.globalAlpha = 1;
 }
 
 function paintClef(ctx: Ctx, theme: Theme, clef: Clef, x: number, base: number, s: number): void {
