@@ -274,7 +274,11 @@ export function PlayStage({
         <div>
           <p className="stage-status" role="status">
             <strong>{STATUS_TEXT[status]}</strong>{' '}
-            <span className="stage-hint">{isVirtual(source) ? fr.stage.keyboardHint : fr.stage.realHint}</span>
+            <span className="stage-hint">{!isVirtual(source)
+                ? fr.stage.realHint
+                : chart.instrument === 'guitar'
+                  ? fr.stage.keyboardHintGuitar
+                  : fr.stage.keyboardHint}</span>
           </p>
           {source === 'mic' && (
             <p className="stage-status">

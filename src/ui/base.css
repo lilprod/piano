@@ -190,7 +190,7 @@ a { color: var(--color-brass); text-underline-offset: 0.2em; }
     linear-gradient(var(--color-wood-warm), var(--color-wood-light));
   border-top: var(--border-width-thick) solid var(--color-wood-light);
 }
-.scene-curtain { position: absolute; top: 0; width: var(--size-curtain); height: 96%; }
+.scene-curtain { position: absolute; top: 0; width: var(--size-curtain); height: 100%; }
 .scene-curtain-left { left: 0; }
 .scene-curtain-right { right: 0; transform: scaleX(-1); }
 .scene-valance { position: absolute; inset: 0 0 auto; width: 100%; height: var(--size-valance); }

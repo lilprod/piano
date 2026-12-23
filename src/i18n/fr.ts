@@ -183,6 +183,7 @@ export const fr = {
     finished: 'Terminé !',
     keyboardHint:
       'Touche l’écran ou joue au clavier : le do central est sur Q (AZERTY) ou A (QWERTY). Échap met en pause.',
+    keyboardHintGuitar: 'Touche une case, ou joue au clavier : la touche D donne la corde 1 à vide. Échap met en pause.',
     exploreKeys: 'Au clavier : Q (AZERTY) ou A (QWERTY) joue le do central.',
     beat: 'Pulsation',
     micClick: 'Au micro, le clic est coupé. Active-le seulement avec un casque.',
