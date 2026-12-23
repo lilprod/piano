@@ -11,5 +11,4 @@
 - Changer d'octave en jeu libre sur téléphone
 - Montrer les limites de la boucle dans la scène
 - Barres reliant les croches sur la partition
-- Montrer sur le manche la prochaine corde et la prochaine case à jouer (`moteur-jeu`)
 - Guitare coupée en bas sur téléphone à l'horizontale
