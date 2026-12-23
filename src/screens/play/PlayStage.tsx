@@ -19,7 +19,7 @@ import { isVirtual } from '../inputs';
 import { useApp } from '../store';
 import { accuracySoFar, passageNotes } from './accuracy';
 import { ChordPad } from './ChordPad';
-import { chartChords } from './chords';
+import { chartChords, mixesChordsAndMelody } from './chords';
 import { StageCanvas } from './StageCanvas';
 import { useNotes } from './useNotes';
 
@@ -341,6 +341,7 @@ export function PlayStage({
               {fr.onboarding.headphones} {mode === 'flow' && fr.stage.micClick}
             </p>
           )}
+          {source === 'mic' && mixesChordsAndMelody(chart) && <p className="stage-status">{fr.stage.micMix}</p>}
           <p className="stage-status stage-hint rotate-hint">{fr.stage.rotate}</p>
         </div>
         {isVirtual(source) && chords.length > 0 && <ChordPad chords={chords} />}

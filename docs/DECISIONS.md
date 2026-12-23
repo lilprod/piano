@@ -21,3 +21,4 @@ Tenu par l'orchestrateur. Une ligne par décision.
 | Projet Vercel `musiquest` sans lien GitHub : la construction télécharge un commit précis du dépôt public | Le compte Vercel n'est pas connecté à GitHub. Un envoi sur GitHub ne publie donc rien : il faut relancer une mise en ligne avec le nouveau commit |
 | Monde 5 sur les gammes pour les deux instruments, monde 6 sur les accords au piano seulement | Demande de l'utilisateur ; une seule nouveauté par monde |
 | Accord de ré mineur ajouté au contrat, au piano seulement | Nécessaire au monde 6 |
+| Au micro, l'app prévient avant un morceau qui mêle accords et mélodie | Sur signaux générés, 40 accords sur 160 seulement sont reconnus si la note de mélodie est étrangère à l'accord |

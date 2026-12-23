@@ -198,6 +198,7 @@ export const fr = {
     keyboardHintGuitar: 'Touche une case, ou joue au clavier : la touche D donne la corde 1 à vide. Échap met en pause.',
     exploreKeys: 'Au clavier : Q (AZERTY) ou A (QWERTY) joue le do central.',
     beat: 'Pulsation',
+    micMix: 'Au micro, je peux rater des accords joués sous une mélodie. Le câble MIDI est bien plus sûr ici.',
     micClick: 'Au micro, le clic est coupé. Active-le seulement avec un casque.',
     realHint: 'Joue sur ton instrument : l’écran ne compte pas. Échap met en pause.',
     rotate: 'Astuce : en tournant ton téléphone, tu verras plus large.',

@@ -5,6 +5,10 @@ export interface PlayableChord {
   midis: number[];
 }
 
+/** Une mélodie jouée en même temps que des accords : le micro la démêle mal. */
+export const mixesChordsAndMelody = (chart: Chart): boolean =>
+  chart.notes.some((note) => note.chord) && chart.notes.some((note) => !note.chord && note.hand === 'right');
+
 /** Les accords d'un morceau, dans l'ordre d'apparition, avec les cordes de leur premier emploi. */
 export function chartChords(chart: Chart): PlayableChord[] {
   const chords = new Map<ChordName, { beat: number; midis: number[] }>();
