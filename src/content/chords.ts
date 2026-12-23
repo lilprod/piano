@@ -1,6 +1,6 @@
 import type { ChordName, ChordShape } from '../contracts';
 
-/** Frettes et doigts de la corde 6 à la corde 1 (docs/JEU_AUDIO.md). Pas de fa : absent du programme guitare. */
+/** Frettes et doigts de la corde 6 à la corde 1 (docs/JEU_AUDIO.md). Pas de fa ni de ré mineur : absents du programme guitare. */
 export const CHORD_SHAPES: Partial<Record<ChordName, ChordShape>> = {
   C: { name: 'C', frets: [null, 3, 2, 0, 1, 0], fingers: [null, 3, 2, 0, 1, 0] },
   G: { name: 'G', frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, 0, 0, 0, 3] },
@@ -17,6 +17,7 @@ export const CHORD_PITCHES: Record<ChordName, readonly number[]> = {
   D: [2, 6, 9],
   Em: [4, 7, 11],
   Am: [9, 0, 4],
+  Dm: [2, 5, 9],
 };
 
 export function isChordName(value: string): value is ChordName {

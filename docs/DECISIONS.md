@@ -19,3 +19,5 @@ Tenu par l'orchestrateur. Une ligne par décision.
 | Accords de guitare à l'écran : un bouton par accord joue toutes ses cordes | Six appuis en 160 ms sont impossibles au doigt |
 | Les notes en trop baissent la précision au-delà de 10 %, sauf au micro | Sinon, jouer toutes les touches en rythme donne 3 étoiles |
 | Projet Vercel `musiquest` sans lien GitHub : la construction télécharge un commit précis du dépôt public | Le compte Vercel n'est pas connecté à GitHub. Un envoi sur GitHub ne publie donc rien : il faut relancer une mise en ligne avec le nouveau commit |
+| Monde 5 sur les gammes pour les deux instruments, monde 6 sur les accords au piano seulement | Demande de l'utilisateur ; une seule nouveauté par monde |
+| Accord de ré mineur ajouté au contrat, au piano seulement | Nécessaire au monde 6 |

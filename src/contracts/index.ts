@@ -133,7 +133,7 @@ export interface Recorder {
 
 // ---------- Contenu (src/content) ----------
 
-export type ChordName = 'C' | 'F' | 'G' | 'D' | 'Em' | 'Am';
+export type ChordName = 'C' | 'F' | 'G' | 'D' | 'Em' | 'Am' | 'Dm';
 /** 1 = mi aigu, 6 = mi grave. */
 export type GuitarString = 1 | 2 | 3 | 4 | 5 | 6;
 

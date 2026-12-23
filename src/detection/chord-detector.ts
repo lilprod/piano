@@ -10,6 +10,7 @@ export const CHORD_TONES: Record<ChordName, readonly [number, number, number]> =
   D: [2, 6, 9],
   Em: [4, 7, 11],
   Am: [9, 0, 4],
+  Dm: [2, 5, 9],
 };
 const NAMES = Object.keys(CHORD_TONES) as ChordName[];
 

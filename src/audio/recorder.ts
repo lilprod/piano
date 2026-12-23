@@ -20,6 +20,7 @@ const CHORDS: Record<Instrument, Record<ChordName, number[]>> = {
     D: [62, 66, 69],
     Em: [52, 55, 59],
     Am: [57, 60, 64],
+    Dm: [50, 53, 57],
   },
   guitar: {
     C: [48, 52, 55, 60, 64],
@@ -28,6 +29,7 @@ const CHORDS: Record<Instrument, Record<ChordName, number[]>> = {
     D: [50, 57, 62, 66],
     Em: [40, 47, 52, 55, 59, 64],
     Am: [45, 52, 57, 60, 64],
+    Dm: [50, 57, 62, 65],
   },
 };
 
