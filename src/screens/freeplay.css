@@ -1,0 +1,25 @@
+/* Jeu libre : salle éteinte, instrument en pleine largeur, prises en dessous. */
+.page.free { padding-top: var(--space-4); }
+.free-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-4); }
+.free-head h1 { margin-bottom: var(--space-2); font-size: var(--font-size-xl); }
+.free-head p { margin-bottom: var(--space-2); color: var(--color-on-bg-muted); }
+.free-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-3); }
+.free-bar select:disabled { opacity: 0.6; }
+.octave { display: flex; gap: var(--space-2); }
+/* Rond : à enregistrer. Carré : à arrêter. */
+.rec { width: 0.9em; height: 0.9em; border-radius: var(--radius-pill); background: var(--color-curtain); }
+.rec-on { border-radius: 2px; }
+.free-stage { position: relative; flex: none; height: var(--size-explore); }
+.free-stage-guitar { height: 21rem; }
+.free-hint { max-width: none; margin: var(--space-2) 0 0; font-size: var(--font-size-sm); color: var(--color-on-bg-muted); }
+.free-takes { margin-top: var(--space-5); }
+.free-takes h2 { font-size: var(--font-size-lg); color: var(--color-brass); }
+.takes { margin: 0; padding: 0; list-style: none; }
+.takes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding-block: var(--space-3); border-top: 1px solid var(--color-ebony-line); }
+.take-name { display: inline-flex; align-items: center; gap: var(--space-2); }
+.take-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.takes-empty { color: var(--color-on-bg-muted); }
+@media (max-width: 600px) {
+  .free-stage { height: 15rem; }
+  .free-stage-guitar { height: 21rem; }
+}
