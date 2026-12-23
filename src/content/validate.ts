@@ -216,6 +216,20 @@ function checkLesson(lesson: Lesson, data: ContentData, report: Report): void {
   }
 }
 
+/** Le programme complet : par instrument, 4 mondes de 5 leçons et 5 chansons. */
+function checkProgramme(data: ContentData, report: Report): void {
+  for (const instrument of ['piano', 'guitar'] as const) {
+    for (let world = 1; world <= 4; world++) {
+      for (let rank = 1; rank <= 5; rank++) {
+        const id = `${instrument}-${world}-${rank}`;
+        if (!data.lessons.some((lesson) => lesson.id === id)) report(`Programme : leçon ${id} manquante`);
+      }
+    }
+    const songs = data.charts.filter((chart) => chart.kind === 'song' && chart.instrument === instrument);
+    if (songs.length !== 5) report(`Programme : ${songs.length} chansons de ${instrument} au lieu de 5`);
+  }
+}
+
 export function validateContent(data: ContentData): string[] {
   const errors: string[] = [];
   const report: Report = (message) => errors.push(message);
@@ -258,5 +272,6 @@ export function validateContent(data: ContentData): string[] {
       .map((lesson) => data.teaches[lesson.id] ?? {});
     checkTaught(chart, taught, 'Chanson', report);
   }
+  checkProgramme(data, report);
   return errors;
 }

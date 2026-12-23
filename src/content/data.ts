@@ -8,10 +8,12 @@ import { piano1 } from './lessons/piano-1';
 import { piano2 } from './lessons/piano-2';
 import { piano3 } from './lessons/piano-3';
 import { piano4 } from './lessons/piano-4';
+import { guitarSongs } from './songs/guitar';
+import { pianoSongs } from './songs/piano';
 import type { ContentData, LessonUnit } from './types';
 
 const units: LessonUnit[] = [...piano1, ...piano2, ...piano3, ...piano4, ...guitar1, ...guitar2, ...guitar3, ...guitar4];
-const songs: Chart[] = [];
+const songs: Chart[] = [...pianoSongs, ...guitarSongs];
 
 const WORLD_TITLES: Record<Instrument, string[]> = {
   piano: ['Les premières touches', 'Les cinq doigts', 'Les deux mains', 'Ensemble'],
