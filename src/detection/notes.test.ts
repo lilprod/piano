@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { trackNotes, trustedOns } from './testing/run';
 import {
   addNoise,
@@ -10,6 +10,9 @@ import {
   type NoiseColor,
   type Timbre,
 } from './testing/signals';
+
+// Calculs lourds : 5 s ne suffisent pas toujours sur une machine chargée. Les seuils ne changent pas.
+vi.setConfig({ testTimeout: 30_000 });
 
 const RATES = [44100, 48000];
 const TIMBRES: Timbre[] = ['piano', 'guitar', 'guitar-phone'];

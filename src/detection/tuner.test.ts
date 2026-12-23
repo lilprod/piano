@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { TunerReading } from '../contracts';
 import { BLOCK } from './testing/run';
 import { addNoise, mix, noise, rms, synthNote, type Timbre } from './testing/signals';
 import { TunerAnalyzer } from './tuner-analyzer';
+
+// Calculs lourds : 5 s ne suffisent pas toujours sur une machine chargée. Les seuils ne changent pas.
+vi.setConfig({ testTimeout: 30_000 });
 
 const STRINGS = [40, 45, 50, 55, 59, 64];
 

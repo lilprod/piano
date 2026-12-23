@@ -18,9 +18,9 @@ import type {
 } from '../contracts';
 import { createAudioOutput, createMetronome, createRecorder } from '../audio';
 import { createContentCatalog } from '../content';
+import { createLatencyCalibrator, createMicAdapter, createTuner } from '../detection';
 import { createGameEngine } from '../engine';
 import { createKeyboardAdapter, createMidiAdapter, createTouchAdapter } from '../input';
-import { createMockCalibrator, createMockInput, createMockTuner } from '../mocks/input';
 import { createMockProgress } from '../mocks/progress';
 import { createRenderer } from '../render';
 
@@ -45,16 +45,16 @@ export interface Services {
 }
 
 const audio = createAudioOutput();
-const calibrator = createMockCalibrator();
+const calibrator = createLatencyCalibrator();
 
 export const services: Services = {
   inputs: {
     midi: createMidiAdapter(audio, { latencyMs: () => calibrator.get('midi') }),
-    mic: createMockInput('mic'),
+    mic: createMicAdapter(audio, { latencyMs: () => calibrator.get('mic') }),
     keyboard: createKeyboardAdapter(audio, { latencyMs: () => calibrator.get('keyboard') }),
     touch: createTouchAdapter(audio, { latencyMs: () => calibrator.get('touch') }),
   },
-  tuner: createMockTuner(),
+  tuner: createTuner(audio),
   calibrator,
   audio,
   metronome: createMetronome(audio),
