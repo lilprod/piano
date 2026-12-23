@@ -264,11 +264,20 @@ export type RendererOptions = Partial<
 /** L'instrument est donné à la création, car `chart` est null en jeu libre. */
 export type CreateRenderer = (instrument: Instrument, options?: RendererOptions) => StageRenderer;
 
+export interface StageView {
+  /** Note la plus grave à montrer au piano (jeu libre sur petit écran) ; null = automatique. */
+  lowMidi?: number | null;
+  /** Passage répété, à mettre en évidence ; null = aucun. */
+  loop?: { fromBeat: number; toBeat: number } | null;
+}
+
 export interface StageRenderer {
   mount(canvas: HTMLCanvasElement, chart: Chart | null): void;
   /** Chart null et state null : jeu libre, seul l'instrument est dessiné. */
   draw(state: EngineState | null, aid: AidLevel, pressed: ReadonlySet<number>): void;
   resize(width: number, height: number, pixelRatio: number): void;
+  /** Réglages de vue ; un champ absent ne change rien. */
+  setView(view: StageView): void;
   /** Note sous un point du canvas, pour le jeu tactile. */
   hitTest(x: number, y: number): number | null;
   destroy(): void;

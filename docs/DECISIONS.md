@@ -15,3 +15,5 @@ Tenu par l'orchestrateur. Une ligne par décision.
 | `Settings.latencyMs` est la valeur conservée, `LatencyCalibrator` la valeur active | Une seule source pour la latence |
 | Seul le défi d'une leçon, en flux à vitesse 1, donne des étoiles | En mode attente, la précision est toujours d'au moins 60 % |
 | Premier essai réel : piano numérique en USB, sur ordinateur | Matériel de l'utilisateur ; la guitare et le micro restent à essayer |
+| La phase 2 commence avant l'essai sur un vrai instrument | Demande de l'utilisateur ; la détection reste isolée et réglable |
+| Accords de guitare à l'écran : un bouton par accord joue toutes ses cordes | Six appuis en 160 ms sont impossibles au doigt |

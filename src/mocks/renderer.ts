@@ -23,6 +23,7 @@ export function createMockRenderer(instrument: Instrument): StageRenderer {
       canvas.height = height * pixelRatio;
       canvas.getContext('2d')?.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     },
+    setView: () => {},
     hitTest: () => (instrument === 'piano' ? 60 : 64),
     destroy: () => {
       canvas = undefined;
