@@ -12,3 +12,5 @@ Tenu par l'orchestrateur. Une ligne par décision.
 | Chaque agent sauvegarde sur GitHub à chaque étape, par un script commun | Ne rien perdre en cas d'interruption, sans conflit entre agents |
 | Routes par ancre (`#/…`), sans bibliothèque de routage | Fonctionne hors ligne et sur tout hébergement statique |
 | `Settings.latencyMs` est la valeur conservée, `LatencyCalibrator` la valeur active | Une seule source pour la latence |
+| Seul le défi d'une leçon, en flux à vitesse 1, donne des étoiles | En mode attente, la précision est toujours d'au moins 60 % |
+| Premier essai réel : piano numérique en USB, sur ordinateur | Matériel de l'utilisateur ; la guitare et le micro restent à essayer |
