@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import type { Chart } from '../contracts';
+import { createContentCatalog } from './catalog';
+import { contentData } from './data';
+import { buildChart } from './notation';
+import type { ContentData } from './types';
+import { validateContent } from './validate';
+
+/** Copie du contenu réel, abîmée par `damage`. */
+function errorsAfter(damage: (data: ContentData) => void): string {
+  const data = structuredClone(contentData);
+  damage(data);
+  return validateContent(data).join('\n');
+}
+
+const chart = (data: ContentData, id: string): Chart => data.charts.find((item) => item.id === id)!;
+const lesson = (data: ContentData, id: string) => data.lessons.find((item) => item.id === id)!;
+
+describe('contenu', () => {
+  it('passe le validateur', () => {
+    expect(validateContent(contentData)).toEqual([]);
+  });
+
+  it('est servi par le catalogue', () => {
+    const catalog = createContentCatalog();
+    for (const instrument of ['piano', 'guitar'] as const) {
+      const id = catalog.worlds(instrument)[0]?.lessonIds[0] ?? '';
+      for (const step of catalog.lesson(id)?.steps ?? []) {
+        if ('chartId' in step) expect(catalog.chart(step.chartId)?.instrument).toBe(instrument);
+      }
+    }
+    expect((['C', 'G', 'D', 'Em', 'Am'] as const).every((name) => catalog.chordShape(name))).toBe(true);
+    expect(catalog.lesson('inconnue')).toBeUndefined();
+  });
+});
+
+describe('validateur', () => {
+  const cases: [string, (data: ContentData) => void, string][] = [
+    ['identifiant en double', (d) => d.lessons.push(d.lessons[0]!), 'Identifiant en double'],
+    ['note en double', (d) => (chart(d, 'piano-1-1-ex1').notes[1]!.id = 'piano-1-1-ex1-n1'), 'en double'],
+    ['référence absente', (d) => (d.charts = d.charts.filter((c) => c.id !== 'piano-1-1-ex1')), 'morceau inconnu'],
+    ['leçon de monde absente', (d) => d.worlds[0]!.lessonIds.push('piano-1-2'), 'leçon inconnue'],
+    ['prérequis inconnu', (d) => lesson(d, 'piano-1-1').requires.push('piano-9-9'), 'prérequis inconnu'],
+    ['cycle', (d) => lesson(d, 'piano-1-1').requires.push('piano-1-1'), 'cycle'],
+    ['notes non triées', (d) => chart(d, 'piano-1-1-ex1').notes.reverse(), 'non triées'],
+    ['mesure incomplète', (d) => chart(d, 'piano-1-1-ex1').notes.pop(), 'incomplète'],
+    ['barre traversée', (d) => (chart(d, 'piano-1-1-ex1').notes[1]!.durationBeats = 3), 'dépasse la mesure'],
+    ['touche occupée', (d) => (chart(d, 'piano-1-1-ex1').notes[0]!.durationBeats = 3), 'même touche'],
+    ['corde occupée', (d) => (chart(d, 'guitar-1-1-ex1').notes[0]!.durationBeats = 3), 'même corde'],
+    ['midi faux', (d) => (chart(d, 'guitar-1-1-ex1').notes[0]!.midi = 65), 'corde à vide + case'],
+    ['note non enseignée', (d) => (chart(d, 'piano-1-1-ex1').notes[0]!.midi = 62), 'pas encore enseigné'],
+    ['origine vide', (d) => (chart(d, 'piano-1-1-ex1').origin = ' '), 'origine'],
+    ['mauvaise aide', (d) => Object.assign(lesson(d, 'piano-1-1').steps.at(-1)!, { aid: 'memory' }), 'aide du défi'],
+    ['schéma faux', (d) => (d.chordShapes.find((s) => s.name === 'Em')!.frets[0] = 1), 'ne donnent pas'],
+    ['exercice orphelin', (d) => d.charts.push({ ...chart(d, 'piano-1-1-ex1'), id: 'piano-1-1-ex9' }), 'jamais utilisé'],
+  ];
+  it.each(cases)('signale : %s', (_, damage, message) => {
+    expect(errorsAfter(damage)).toContain(message);
+  });
+
+  it('contrôle les accords d’un morceau et leur enseignement', () => {
+    const song = (instrument: 'piano' | 'guitar', bars: string) =>
+      buildChart({
+        id: `${instrument}-song-essai`,
+        title: 'Essai',
+        origin: 'Exercice original',
+        instrument,
+        kind: 'song',
+        bpm: 60,
+        beatsPerBar: 4,
+        difficulty: 1,
+        voices: [{ ...(instrument === 'piano' && { hand: 'left' as const }), bars }],
+      });
+    const guitar = song('guitar', 'Em:4');
+    expect(errorsAfter((d) => d.charts.push(guitar))).toContain('accord Em, pas encore enseigné');
+    const teach = (d: ContentData) => (d.teaches['guitar-1-1']!.chords = ['Em']);
+    expect(errorsAfter((d) => (teach(d), d.charts.push(guitar)))).toBe('');
+    expect(errorsAfter((d) => (teach(d), d.charts.push({ ...guitar, notes: guitar.notes.slice(1) })))).toContain(
+      'non conforme au schéma',
+    );
+    expect(errorsAfter((d) => d.charts.push(song('piano', 'C3+E3+A3=C:4')))).toContain('hauteurs non conformes');
+  });
+});
