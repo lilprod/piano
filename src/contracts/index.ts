@@ -241,7 +241,7 @@ export interface RunResult {
   chartId: string;
   instrument: Instrument;
   context: PlayContext;
-  /** En mode wait, les étoiles ne comptent pas : la précision y est toujours d'au moins 60 %. */
+  /** En mode wait, les étoiles ne comptent pas : le morceau attend l'élève. */
   mode: RunOptions['mode'];
   aid: AidLevel;
   speed: number;
