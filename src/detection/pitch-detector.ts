@@ -18,6 +18,8 @@ const OCTAVE_RESIDUAL = 0.04;
 /** Le résidu à la période double doit être au moins ce nombre de fois plus faible. */
 const OCTAVE_RESIDUAL_RATIO = 3;
 
+const WINDOW_COMPENSATION = 0.6;
+
 /** Méthode MPM (McLeod) : autocorrélation normalisée, calculée par FFT. */
 export class PitchDetector {
   private readonly fft: Fft;
@@ -25,6 +27,10 @@ export class PitchDetector {
   private readonly im: Float64Array;
   private readonly nsdf: Float64Array;
   private readonly maxLag: number;
+  private readonly hann: Float64Array;
+  /** Autocorrélation de la fenêtre de Hann, pour compenser son effet. */
+  private readonly hannLag: Float64Array;
+  private readonly reference: Float64Array;
   private readonly peakLags: number[] = [];
   private readonly peakValues: number[] = [];
 
@@ -40,11 +46,69 @@ export class PitchDetector {
     this.re = new Float64Array(size);
     this.im = new Float64Array(size);
     this.nsdf = new Float64Array(this.maxLag + 1);
+    this.reference = new Float64Array(size);
+    this.hann = new Float64Array(windowSize);
+    for (let i = 0; i < windowSize; i++) {
+      this.hann[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * (i + 0.5)) / windowSize);
+    }
+    this.hannLag = new Float64Array(this.maxLag + 1);
+    for (let lag = 0; lag <= this.maxLag; lag++) {
+      let sum = 0;
+      for (let i = 0; i + lag < windowSize; i++) sum += this.hann[i]! * this.hann[i + lag]!;
+      this.hannLag[lag] = sum;
+    }
   }
 
   /** `window` contient `windowSize` échantillons ; il n'est pas modifié. */
   detect(window: Float64Array): PitchEstimate {
     this.computeNsdf(window);
+    return this.pick();
+  }
+
+  /**
+   * Mémorise le son qui résonnait avant une attaque, pour `detectAboveReference`.
+   * `gain` (en puissance) tient compte de son extinction déjà commencée.
+   */
+  setReference(window: Float64Array, gain = 1): void {
+    this.powerSpectrum(window);
+    for (let i = 0; i < this.reference.length; i++) this.reference[i] = gain * this.re[i]!;
+  }
+
+  /**
+   * Hauteur de ce qui s'est ajouté depuis la référence : les notes qui résonnaient déjà sont
+   * soustraites du spectre. `share` est la part d'énergie nouvelle, de 0 à 1.
+   */
+  detectAboveReference(window: Float64Array): PitchEstimate & { share: number } {
+    this.powerSpectrum(window);
+    const { re, im, fft, nsdf, reference, hannLag } = this;
+    let total = 0;
+    let added = 0;
+    for (let i = 0; i < fft.size; i++) {
+      total += re[i]!;
+      re[i] = Math.max(0, re[i]! - reference[i]!);
+      added += re[i]!;
+      im[i] = 0;
+    }
+    if (added <= 1e-12) return { frequency: 0, clarity: 0, share: 0 };
+    fft.transform(re, im);
+    for (let lag = 0; lag < nsdf.length; lag++) {
+      // Compensation partielle : complète, elle gonflerait les longues périodes (sous-octaves).
+      nsdf[lag] = (re[lag]! / re[0]!) * (hannLag[0]! / hannLag[lag]!) ** WINDOW_COMPENSATION;
+    }
+    return { ...this.pick(), share: added / total };
+  }
+
+  private powerSpectrum(window: Float64Array): void {
+    const { re, im, fft, hann, windowSize } = this;
+    re.fill(0);
+    im.fill(0);
+    for (let i = 0; i < windowSize; i++) re[i] = window[i]! * hann[i]!;
+    fft.transform(re, im);
+    for (let i = 0; i < fft.size; i++) re[i] = re[i]! * re[i]! + im[i]! * im[i]!;
+  }
+
+  /** Premier pic assez haut de `nsdf`. */
+  private pick(): PitchEstimate {
     const { nsdf, maxLag, peakLags, peakValues } = this;
     peakLags.length = 0;
     peakValues.length = 0;
