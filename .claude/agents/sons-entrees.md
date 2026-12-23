@@ -13,7 +13,7 @@ Tu fais sonner l'app et tu reçois le jeu de l'élève, hors micro.
 
 ## À livrer
 - `AudioOutput` : piano, guitare, clic de métronome
-- Métronome programmé à l'avance sur l'horloge audio
+- `Metronome` programmé à l'avance sur l'horloge audio
 - `Recorder` : enregistre des événements, pas du son
 - Adaptateurs MIDI, clavier d'ordinateur et `TouchAdapter`
 

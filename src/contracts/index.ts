@@ -76,8 +76,13 @@ export interface Tuner {
   start(deviceId?: string): Promise<void>;
   stop(): void;
   subscribe(listener: (reading: TunerReading | null) => void): () => void;
+  onError(listener: (error: InputError) => void): () => void;
 }
 
+/**
+ * Valeurs en mémoire. `Settings.latencyMs` est la version conservée : l'application la recopie
+ * ici au démarrage avec `set`, et l'enregistre après `measure`.
+ */
 export interface LatencyCalibrator {
   /** Renvoie la latence en millisecondes ; rejette si la mesure est trop instable. */
   measure(source: InputSource, deviceId?: string): Promise<number>;
@@ -97,6 +102,15 @@ export interface AudioOutput {
   setVolume(volume: number): void;
 }
 
+export interface Metronome {
+  start(bpm: number, beatsPerBar: number): void;
+  /** Prend effet au temps suivant. */
+  setTempo(bpm: number): void;
+  stop(): void;
+  /** beat commence à 0 dans chaque mesure ; time est l'instant sonore, horloge AudioContext. */
+  onBeat(listener: (beat: number, time: number) => void): () => void;
+}
+
 export interface Recording {
   id: string;
   instrument: Instrument;
@@ -110,7 +124,8 @@ export interface Recorder {
   start(instrument: Instrument): void;
   push(event: PlayerEvent): void;
   stop(): Recording;
-  play(recording: Recording): void;
+  /** onEnd est appelé à la fin naturelle, pas après stopPlayback. */
+  play(recording: Recording, onEnd?: () => void): void;
   stopPlayback(): void;
 }
 
@@ -242,6 +257,13 @@ export interface GameEngine {
   result(): RunResult | null;
 }
 
+export type RendererOptions = Partial<
+  Pick<Settings, 'leftHanded' | 'noteNames' | 'reducedMotion'>
+>;
+
+/** L'instrument est donné à la création, car `chart` est null en jeu libre. */
+export type CreateRenderer = (instrument: Instrument, options?: RendererOptions) => StageRenderer;
+
 export interface StageRenderer {
   mount(canvas: HTMLCanvasElement, chart: Chart | null): void;
   /** Chart null et state null : jeu libre, seul l'instrument est dessiné. */
@@ -287,8 +309,12 @@ export interface RunReward {
 
 export interface ProgressStore {
   load(): Promise<{ profile: Profile; settings: Settings }>;
-  /** lessonId absent pour une chanson ou un mini-jeu. */
-  recordRun(result: RunResult, lessonId?: string): Promise<RunReward>;
+  setInstrument(instrument: Instrument): Promise<void>;
+  /**
+   * `chart` est le morceau joué : la révision y retrouve les notes ratées, même s'il n'est pas
+   * dans le catalogue. lessonId est absent pour une chanson ou un mini-jeu.
+   */
+  recordRun(result: RunResult, chart: Chart, lessonId?: string): Promise<RunReward>;
   saveSettings(settings: Settings): Promise<void>;
   isUnlocked(lessonId: string): boolean;
   /** Exercice construit à partir des notes et accords les plus ratés. */

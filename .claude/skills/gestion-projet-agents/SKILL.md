@@ -67,7 +67,9 @@ Avant de livrer, vérifier : en-têtes YAML valides, dossiers sans recouvrement,
 5. **Qualité** : un agent signale, les propriétaires corrigent.
 6. **Livraison**.
 
-Après chaque phase : intégrer, vérifier, enregistrer. L'orchestrateur seul fait les commits, selon les autorisations de l'utilisateur.
+Après chaque phase : intégrer, vérifier, enregistrer.
+
+**Sauvegarde continue :** si l'utilisateur autorise les push sur la branche de travail, chaque agent enregistre et envoie ses propres dossiers après chaque étape, pour ne rien perdre en cas d'interruption. Dans un répertoire partagé, passer par `scripts/sauvegarde.sh` (à copier dans le projet) : il met les agents en file, n'enregistre que les dossiers indiqués et refuse `main`. Interdire aux agents les autres commandes Git qui écrivent. Sans cette autorisation, l'orchestrateur seul fait les commits.
 
 ## 6. Économiser les tokens
 - Message de lancement court : phase, étapes, particularité. Ne pas recopier la fiche.

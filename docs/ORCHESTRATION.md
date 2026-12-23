@@ -1,6 +1,6 @@
 # Guide de l'orchestrateur
 
-L'orchestrateur est la session principale. Il lance les agents, intègre, fait les commits et tient `docs/DECISIONS.md`. Les sous-agents n'ont pas à lire ce fichier.
+L'orchestrateur est la session principale. Il lance les agents, intègre, fait le commit de fin de phase et tient `docs/DECISIONS.md`. Les sous-agents n'ont pas à lire ce fichier.
 
 ## Répartition des modèles
 | Agent | Modèle | Effort | Pourquoi |
@@ -27,14 +27,18 @@ Le modèle est fixé dans `.claude/agents/<nom>.md`. Ne pas le remplacer au lanc
 | Pause | L'utilisateur | **Essai sur un vrai instrument.** Régler la détection avant d'élargir |
 | 2. Élargissement | `progression`, `detection-audio` (3-4), `contenu` (3), `interface` (3-4) en parallèle | Toutes les fonctions V1 branchées |
 | 3. Qualité | `qualite`, puis les propriétaires des bugs | Aucun bug bloquant |
-| 4. Livraison | `verificateur` (README) | Validation de l'utilisateur |
+| 4. Livraison | `verificateur` (mise à jour du README), mise en ligne en https par l'orchestrateur | Installation testée sur téléphone, validation de l'utilisateur |
 
-Après chaque phase : brancher les vraies implémentations dans `src/app/services.ts`, lancer `verificateur`, puis faire un commit.
+Après chaque phase : brancher les vraies implémentations dans `src/app/services.ts`, lancer `verificateur`, puis faire un commit et un push sans `[skip ci]`, pour que la CI s'exécute.
 
 ## Lancer un agent
 La fiche contient déjà le rôle, les lectures et les critères. Le message de lancement reste court :
 
 > Phase 1. Fais les étapes 1 et 2 de ta fiche. Particularité : <seulement s'il y en a une>.
+
+## Après une interruption
+Les agents sauvegardent à chaque étape avec `scripts/sauvegarde.sh`. Pour reprendre : lire `git log --oneline -20`, puis relancer l'agent concerné avec « Reprends après : <dernier message>. Vérifie l'existant avant de continuer. »
+La signature des commits se règle par `git config musiquest.signature`, à refaire dans chaque nouveau conteneur.
 
 ## Économiser les tokens
 1. Ne pas recopier dans le message ce qui est dans la fiche, `CLAUDE.md` ou `docs/`.

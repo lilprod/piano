@@ -13,6 +13,7 @@ Tu écris le cœur du jeu et son affichage.
 
 ## À livrer
 - `GameEngine` : aucun React, DOM ni lecture d'horloge ; toutes les règles de jugement ; attente, boucle, pause, vitesse
+- `createRenderer` (type `CreateRenderer`), qui choisit le rendu selon l'instrument
 - `StageRenderer` piano : notes tombantes et clavier
 - `StageRenderer` guitare : tablature défilante, manche, option gaucher
 - Affichage selon `AidLevel`, partition simple et tablature fixes comprises, et mode jeu libre

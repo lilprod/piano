@@ -45,7 +45,7 @@ Si une partie est incertaine, imposer un arrêt et un rapport après la premièr
 - Pile : <…>. Nouvelle dépendance : la demander.
 - Détail mineur ambigu : le plus simple, et signale-le. Contrat ou périmètre : arrête-toi et demande.
 - Ne désactive jamais un test, n'invente jamais un résultat.
-- Ne fais ni commit ni push.
+- Après chaque étape : `scripts/sauvegarde.sh "<agent> : <ce qui est fait>" <tes dossiers>`. Aucune autre commande Git qui écrit.
 
 ## Commandes
 <…>

@@ -1,0 +1,11 @@
+/* Minimum pour le squelette. Le système de design vit dans src/ui/. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}

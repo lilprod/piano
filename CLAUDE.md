@@ -12,7 +12,14 @@ Application web (PWA) qui apprend le piano et la guitare sous forme de jeu, en f
 - Détail mineur ambigu : prends le plus simple et signale-le. Contrat ou périmètre : arrête-toi et demande.
 - Ne désactive jamais un test, n'invente jamais un résultat, ne laisse pas de TODO caché.
 - Aucun son, image ou partition sans licence claire. Aucune donnée ni aucun son du micro ne quitte l'appareil.
-- Ne fais ni commit ni push : l'orchestrateur s'en charge.
+- Dossiers : exporte tes fabriques `create…` depuis `index.ts` ; l'orchestrateur les branche dans `src/app/services.ts`.
+- Tests en environnement node ; ajoute `// @vitest-environment jsdom` en tête si le DOM est nécessaire.
+
+## Sauvegarde régulière
+Après chaque étape terminée, et au plus tard après une dizaine de fichiers modifiés :
+`scripts/sauvegarde.sh "<agent> : <ce qui est fait>" <tes dossiers>`
+- Un travail incomplet est accepté : écris « en cours » dans le message. Dernière sauvegarde juste avant le rapport.
+- N'utilise aucune autre commande Git qui écrit (commit, push, stash, checkout, reset) : le répertoire est partagé.
 
 ## Commandes (créées en phase 0)
 `npm run dev` · `npm run lint` · `npm run typecheck` · `npm test -- <dossier>` · `npm run build` · `npm run e2e`

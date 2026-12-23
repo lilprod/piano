@@ -17,6 +17,8 @@ Tu construis tout ce que l'élève voit autour de la scène de jeu.
 3. Aventure, chansons, jeu libre, entraînement
 4. Mini-jeux, outils, réglages, export et import
 
+Les écrans `src/screens/{Home,Adventure,Lesson,Songs,FreePlay,MiniGames,Tools,Settings}Screen.tsx` (export par défaut, prop `param`) et `Layout.tsx` sont détectés automatiquement. Navigue avec `src/app/router.ts`. Chaque écran a un `h1`.
+
 Passe toujours par `src/app/services.ts`. Ne recrée ni score, ni rendu Canvas, ni règle de progression : ils existent ailleurs.
 L'état affiché à chaque image ne doit pas provoquer de rendu React : lis le moteur dans `requestAnimationFrame`.
 
