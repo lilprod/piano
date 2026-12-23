@@ -49,6 +49,8 @@ interface Hit {
   /** Temps de jeu (pauses déduites). */
   at: number;
   viaChord: boolean;
+  /** Mode attente : dernière fois que la note a été jouée, reprises comprises. */
+  heardAt?: number;
 }
 
 interface Group {
@@ -82,6 +84,11 @@ interface Run {
   nextGroup: number;
   pending: Set<number>;
   mistake: boolean;
+  /**
+   * Mode attente : notes d'un accord rejoué en entier qui peuvent encore arriver alors que le groupe
+   * vient d'être complété.
+   */
+  tail: { at: number; indices: number[] };
   version: number;
   cache?: { key: string; combo: number; maxCombo: number; accuracy: number; results: Map<string, NoteResult> };
 }
@@ -125,6 +132,7 @@ export function createGameEngine(config: EngineConfig = {}): GameEngine {
       nextGroup: 0,
       pending: new Set(groups[0]?.indices),
       mistake: false,
+      tail: { at: time, indices: [] },
       version: 0,
     };
   }
@@ -270,12 +278,29 @@ export function createGameEngine(config: EngineConfig = {}): GameEngine {
 
   function matchWait(r: Run, event: NoteEvent | ChordEvent, time: number): Match {
     if (event.type === 'chord' && !r.hasChords) return 'ignored';
+    const window = windowsFor(event.source).ok;
+    // La fin d'une reprise n'est ni une faute, ni le début du groupe suivant.
+    if (event.type !== 'chord' && time - r.tail.at <= window + EPSILON) {
+      const late = r.tail.indices.findIndex((index) => fitsEvent(r.notes[index], event));
+      if (late >= 0) {
+        r.tail.indices.splice(late, 1);
+        return 'ignored';
+      }
+    }
     const waited = pendingGroup(r);
     const stopTime = waited ? timeOfBeat(r, waited.beat) : Infinity;
     const wanted = waited ? [...r.pending].filter((index) => fitsEvent(r.notes[index], event)) : [];
 
     if (!waited || wanted.length === 0) {
-      const window = windowsFor(event.source).ok;
+      // Une note déjà validée du groupe en cours, rejouée : après une fausse note, on reprend
+      // naturellement tout l'accord.
+      const replayed = waited?.group.indices.find(
+        (index) => !r.pending.has(index) && fitsEvent(r.notes[index], event),
+      );
+      if (waited && replayed !== undefined) {
+        r.hits.get(keyOf(waited.lap, replayed))!.heardAt = time;
+        return 'ignored';
+      }
       const echo = [...r.hits.values()].some(
         (hit) =>
           fitsEvent(r.notes[hit.index], event) &&
@@ -306,6 +331,14 @@ export function createGameEngine(config: EngineConfig = {}): GameEngine {
         r.anchorTime = time;
         r.anchorBeat = waited.beat;
       }
+      // Les notes validées lors d'un essai précédent et pas encore rejouées peuvent suivre.
+      r.tail = {
+        at: time,
+        indices: waited.group.indices.filter((index) => {
+          const hit = r.hits.get(keyOf(waited.lap, index))!;
+          return (hit.heardAt ?? hit.at) < time - window - EPSILON;
+        }),
+      };
       r.nextGroup += 1;
       r.mistake = false;
       r.pending = new Set(pendingGroup(r)?.group.indices);

@@ -659,6 +659,105 @@ describe('mode attente', () => {
   });
 });
 
+describe('mode attente : reprise d’un accord après une fausse note', () => {
+  const EM = [40, 47, 52, 55, 59, 64];
+  const AM = [45, 52, 57, 60, 64];
+  const triad = [60, 64, 67];
+  const piano = chartOf([0, 4].flatMap((beat) => triad.map((midi): Spec => [beat, midi])));
+  const guitar = chartOf(
+    [...EM.map((midi): Spec => [0, midi, 'Em']), ...AM.map((midi): Spec => [2, midi, 'Am'])],
+    { instrument: 'guitar' },
+  );
+  const screen: RunOptions = { ...wait, source: 'touch' };
+  const press = (engine: GameEngine, midis: number[], time: number, source: InputSource = 'midi') =>
+    midis.forEach((midi, i) => engine.handle(on(midi, time + i * 0.004, source)));
+  /** Bouton d'accord : une note par corde. */
+  const strum = (engine: GameEngine, midis: number[], time: number) => press(engine, midis, time, 'touch');
+
+  it('les notes déjà validées ne cassent pas le combo et ne comptent pas en trop', () => {
+    const engine = engineFor(piano, wait);
+    press(engine, [60, 64, 65], ZERO);
+    // Cinq reprises : comptées, elles dépasseraient de loin la tolérance d'une note.
+    for (let i = 1; i <= 5; i += 1) press(engine, [60, 64], ZERO + i * 0.3);
+    expect(engine.tick(ZERO + 1.8)).toMatchObject({ status: 'waiting', combo: 0 });
+    press(engine, triad, ZERO + 2);
+    expect(engine.tick(ZERO + 2.1)).toMatchObject({ combo: 1 });
+    press(engine, triad, ZERO + 5.5);
+    engine.tick(ZERO + 10);
+    const result = engine.result()!;
+    expect(result.perNote.map((n) => n.judgement)).toEqual(['perfect', 'perfect', 'ok', 'perfect', 'perfect', 'perfect']);
+    expect(result.accuracy).toBeCloseTo(5.6 / 6, 9);
+    expect(result.maxCombo).toBe(4);
+  });
+
+  it('une note étrangère au groupe reste une note en trop', () => {
+    const engine = engineFor(piano, wait);
+    press(engine, [60, 65], ZERO);
+    press(engine, [60, 71], ZERO + 1);
+    press(engine, triad, ZERO + 2);
+    press(engine, triad, ZERO + 5.5);
+    engine.tick(ZERO + 10);
+    // Deux notes en trop, une tolérée.
+    expect(engine.result()?.accuracy).toBeCloseTo((4 + 2 * 0.6) / 7, 9);
+  });
+
+  it.each([
+    ['des graves vers les aiguës', EM],
+    ['des aiguës vers les graves', [...EM].reverse()],
+  ])('accord de guitare rejoué en entier au bouton, %s', (_, order) => {
+    // Trois cordes déjà validées : selon le sens, elles arrivent avant ou après celle qui complète.
+    for (const done of [[55, 59, 64], [40, 47, 52]]) {
+      const engine = engineFor(guitar, screen);
+      strum(engine, done, ZERO);
+      strum(engine, [71], ZERO + 0.5);
+      strum(engine, order, ZERO + 1);
+      expect(engine.tick(ZERO + 1.1)).toMatchObject({ combo: 3 });
+      strum(engine, AM, ZERO + 3);
+      expect(engine.tick(ZERO + 6)).toMatchObject({ status: 'finished', combo: 8 });
+      expect(engine.result()?.maxCombo).toBe(8);
+    }
+  });
+
+  it('après un mauvais accord au bouton, le bon passe sans nouvelle faute', () => {
+    const engine = engineFor(guitar, screen);
+    // Do partage trois cordes avec mi mineur ; ses deux autres notes sont en trop.
+    strum(engine, [48, 52, 55, 60, 64], ZERO);
+    strum(engine, EM, ZERO + 1);
+    // Mi, sol, mi aigu du do, puis les trois cordes qui manquaient.
+    expect(engine.tick(ZERO + 1.1)).toMatchObject({ combo: 4 });
+    strum(engine, AM, ZERO + 3);
+    engine.tick(ZERO + 6);
+    expect(engine.result()?.maxCombo).toBe(9);
+  });
+
+  it('la fin de la reprise ne valide pas l’accord suivant, même identique', () => {
+    const twice = chartOf(
+      [0, 1].flatMap((beat) => EM.map((midi): Spec => [beat, midi, 'Em'])),
+      { instrument: 'guitar' },
+    );
+    const engine = engineFor(twice, screen);
+    strum(engine, [55, 59, 64], ZERO);
+    strum(engine, [71], ZERO + 0.5);
+    strum(engine, EM, ZERO + 1);
+    expect(engine.tick(ZERO + 1.1).results.size).toBe(6);
+    // Le coup suivant joue le second accord, et lui seul.
+    strum(engine, EM, ZERO + 1.5);
+    expect(engine.tick(ZERO + 4)).toMatchObject({ status: 'finished', combo: 9 });
+  });
+
+  it('une note rejouée bien après que le groupe est complet redevient une note en trop', () => {
+    const chart = chartOf([...triad.map((midi): Spec => [0, midi]), [4, 62], [4, 65], [4, 69]]);
+    const engine = engineFor(chart, wait);
+    press(engine, [60, 64, 65], ZERO);
+    press(engine, [67], ZERO + 1);
+    press(engine, [60], ZERO + 2);
+    press(engine, [62, 65, 69], ZERO + 5.5);
+    engine.tick(ZERO + 10);
+    // Deux notes en trop (65 puis 60), une tolérée ; les deux groupes suivant une faute valent 0,6.
+    expect(engine.result()?.accuracy).toBeCloseTo((2 + 0.6 + 3 * 0.6) / 7, 9);
+  });
+});
+
 describe('rejouer les mêmes événements', () => {
   /** Générateur déterministe (mulberry32). */
   function random(seed: number): () => number {
