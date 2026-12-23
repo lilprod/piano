@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { InputSource, Instrument, StageRenderer } from '../../contracts';
 import { fr } from '../../i18n/fr';
+import { isVirtual } from '../inputs';
 import { StageCanvas } from './StageCanvas';
 import { useNotes } from './useNotes';
 
@@ -24,8 +25,13 @@ export function ExploreStage({
 
   return (
     <div className="stage stage-explore">
-      <StageCanvas instrument={instrument} chart={null} label={fr.stage.stageLabel(fr.instrument[instrument])} frame={frame} />
-      <p className="stage-status">{fr.stage.exploreKeys}</p>
+      <div className="stage-set">
+        <StageCanvas instrument={instrument} chart={null} label={fr.stage.stageLabel(fr.instrument[instrument])} frame={frame} />
+      </div>
+      <p className="stage-status">
+        <strong>{instrument === 'piano' ? fr.lesson.exploreHint : fr.lesson.exploreHintGuitar}</strong>{' '}
+        {isVirtual(source) && instrument === 'piano' && fr.stage.exploreKeys}
+      </p>
     </div>
   );
 }

@@ -1,32 +1,35 @@
 @import './tokens.css';
 
-:root { color-scheme: light; }
+:root { color-scheme: dark; background: var(--color-bg); }
 
 :root body {
   background: var(--color-bg);
-  color: var(--color-text);
+  color: var(--color-on-bg);
   font-family: var(--font-body);
   font-size: var(--font-size-md);
   line-height: var(--line-height-body);
 }
 
-h1, h2, h3 {
+h1, h2, h3, .display {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-regular);
   line-height: var(--line-height-tight);
   margin: 0 0 var(--space-3);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 h1 { font-size: var(--font-size-xxl); }
-h2 { font-size: var(--font-size-xl); }
+h2, .display { font-size: var(--font-size-xl); }
 h3 { font-size: var(--font-size-lg); }
-h1:focus { outline: none; }
-p { margin: 0 0 var(--space-3); max-width: var(--size-text); }
-a { color: var(--color-brass-ink); }
+h1:focus, h2:focus { outline: none; }
+p { margin: 0 0 var(--space-3); max-width: var(--size-text); text-wrap: pretty; }
+a { color: var(--color-brass); text-underline-offset: 0.2em; }
 
 :focus-visible {
-  outline: var(--border-width-thick) solid var(--color-focus);
+  outline: var(--border-width-thick) solid var(--color-focus-on-dark);
   outline-offset: var(--border-width);
 }
+.panel :focus-visible, .notice :focus-visible, .bubble :focus-visible { outline-color: var(--color-focus); }
 
 .visually-hidden {
   position: absolute;
@@ -37,111 +40,165 @@ a { color: var(--color-brass-ink); }
   white-space: nowrap;
 }
 
-/* Boutons */
+/* Boutons : des touches de piano. L'ébène par défaut, le laiton pour l'action principale. */
 .btn {
+  --edge: var(--color-ebony-edge);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--size-target);
   min-width: var(--size-target);
-  padding: var(--space-2) var(--space-5);
-  border: var(--border-width) solid var(--color-wood);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text);
+  margin-bottom: var(--key-travel);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-ebony-line);
+  border-radius: var(--radius-key);
+  background: var(--color-ebony);
+  box-shadow: 0 var(--key-travel) 0 var(--edge);
+  color: var(--color-on-bg);
   font: inherit;
   font-weight: var(--font-weight-bold);
   text-decoration: none;
   text-align: center;
   cursor: pointer;
   touch-action: manipulation;
+  transition: transform var(--duration-fast) var(--ease-key), box-shadow var(--duration-fast) var(--ease-key), background-color var(--duration-fast);
 }
-.btn:hover { background: var(--color-surface-sunken); }
 .btn-primary {
+  --edge: var(--color-brass-strong);
+  min-height: var(--size-button);
+  padding: var(--space-3) var(--space-6);
+  border-color: var(--color-brass-light);
   background: var(--color-brass);
   color: var(--color-on-brass);
-  box-shadow: var(--shadow-button);
+  font-size: var(--font-size-lg);
 }
-.btn-primary:hover { background: var(--color-brass); filter: brightness(1.06); }
-.btn-primary:active { transform: translateY(var(--border-width)); box-shadow: none; }
-.btn-quiet { border-color: transparent; background: transparent; text-decoration: underline; padding-inline: var(--space-3); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  padding-inline: var(--space-3);
+}
+@media (hover: hover) {
+  .btn-default:hover { background: var(--color-ebony-hover); }
+  .btn-primary:hover { background: var(--color-brass-light); }
+  .btn-quiet:hover { text-decoration-thickness: var(--border-width-thick); }
+}
+.btn:not(.btn-quiet):active { transform: translateY(var(--key-travel)); box-shadow: 0 0 0 var(--edge); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
-.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-5); }
 
-/* Panneaux */
+/* La partition : le seul fond clair, pour ce qui se lit. */
 .panel {
   background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border-soft);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-paper);
+  color: var(--color-text);
   padding: var(--space-5);
 }
 .panel > :last-child { margin-bottom: 0; }
-.panel-stage {
-  background: var(--color-wood);
-  color: var(--color-on-wood);
-  border-color: var(--color-brass);
-}
-.panel-stage a:not(.btn) { color: var(--color-on-wood); }
+.panel a:not(.btn) { color: var(--color-brass-ink); }
 
 .notice {
   display: flex;
   gap: var(--space-3);
   align-items: flex-start;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  border: var(--border-width) solid currentColor;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  border-left: var(--space-2) solid currentColor;
   margin: 0 0 var(--space-4);
+  text-align: left;
 }
 .notice p { margin: 0; }
+.notice .actions { margin-top: var(--space-3); }
 .notice-info { background: var(--color-surface-sunken); color: var(--color-text); }
 .notice-success { background: var(--color-success-bg); color: var(--color-success); }
 .notice-warning { background: var(--color-warning-bg); color: var(--color-warning); }
 .notice-danger { background: var(--color-danger-bg); color: var(--color-danger); }
 
-.state { text-align: center; display: grid; justify-items: center; gap: var(--space-2); }
+.state { text-align: center; display: grid; justify-items: center; gap: var(--space-2); margin: auto; }
 .state .actions { justify-content: center; }
+.state .mascot { width: var(--size-mascot-lg); height: var(--size-mascot-lg); }
 
-.badge-line { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text);
+  color: var(--color-brass);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
 }
 
 .icon { width: 1.25em; height: 1.25em; flex: none; }
 
-.stars { display: inline-flex; gap: var(--space-2); }
-.star { width: var(--space-7); height: var(--space-7); fill: none; stroke: var(--color-border); stroke-width: 1.5; }
-.star-on { fill: var(--color-brass); stroke: var(--color-wood); animation: pop var(--duration-slow) ease-out both; }
-.star-on:nth-child(2) { animation-delay: var(--duration-fast); }
-.star-on:nth-child(3) { animation-delay: calc(2 * var(--duration-fast)); }
+/* Étoiles : celle du milieu, la dernière gagnée visuellement, domine. */
+.stars { display: inline-flex; align-items: flex-end; }
+.star { width: var(--space-8); height: var(--space-8); fill: var(--color-ebony); stroke: var(--color-ebony-line); stroke-width: 1; stroke-linejoin: round; }
+.star:nth-child(2) { width: calc(1.45 * var(--space-8)); height: calc(1.45 * var(--space-8)); margin: 0 calc(-1 * var(--space-2)) var(--space-2); }
+.star:nth-child(1) { rotate: -12deg; }
+.star:nth-child(3) { rotate: 12deg; }
+.star-on { fill: var(--color-brass); stroke: var(--color-brass-light); animation: star var(--duration-slow) var(--ease-pop) both; }
+.star-on:nth-child(2) { animation-delay: 220ms; }
+.star-on:nth-child(3) { animation-delay: 440ms; }
+
+/* Étapes : un petit clavier dont les touches restent enfoncées. */
+.keys { display: flex; align-items: flex-start; gap: 2px; padding-top: var(--border-width-thick); border-top: var(--border-width-thick) solid var(--color-curtain); }
+.key {
+  display: grid;
+  place-items: end center;
+  width: 1.75rem;
+  height: 2.25rem;
+  padding-bottom: var(--space-1);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--color-key-white);
+  box-shadow: 0 var(--border-width-thick) 0 var(--color-key-white-edge);
+  color: var(--color-key-label);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  transition: translate var(--duration-fast) var(--ease-key), background-color var(--duration-fast);
+}
+.key-done { background: var(--color-brass-strong); color: var(--color-key-label); translate: 0 calc(-1 * var(--border-width)); box-shadow: 0 1px 0 var(--color-key-white-edge); }
+.key-on { background: var(--color-brass); box-shadow: 0 var(--border-width) 0 var(--color-brass-strong); height: 2.6rem; }
 
 /* Mascotte */
-.mascot { width: var(--size-mascot); height: var(--size-mascot); flex: none; }
-.mascot-arm { transform-origin: 60px 92px; animation: swing 2.4s ease-in-out infinite; }
-.mascot-happy .mascot-arm { animation-duration: 0.8s; }
-.mascot-happy .mascot-body { animation: hop var(--duration-slow) ease-out 2; }
-.mascot-cheer .mascot-arm { animation-duration: 1.4s; }
-.mascot-note { animation: pop var(--duration-slow) ease-out both; }
+.mascot { width: var(--size-mascot); height: var(--size-mascot); flex: none; overflow: visible; }
+.mascot-arm { transform-origin: 60px 74px; animation: swing 1.6s ease-in-out 3; }
+.mascot-happy .mascot-arm { animation: swing 0.6s ease-in-out 6; }
+.mascot-happy .mascot-body { animation: hop var(--duration-slow) ease-out 3; }
+.mascot-cheer .mascot-arm { animation-duration: 1s; }
+.mascot-note { animation: pop var(--duration-slow) var(--ease-pop) both; }
 
-@keyframes swing { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
-@keyframes hop { 40% { transform: translateY(-6px); } }
+@keyframes swing { 0%, 100% { transform: rotate(16deg); } 50% { transform: rotate(-22deg); } }
+@keyframes hop { 40% { transform: translateY(-9px); } }
 @keyframes pop { from { opacity: 0; transform: translateY(var(--space-2)); } }
+@keyframes star { from { opacity: 0; transform: scale(0.2) rotate(-90deg); } }
+
+/* Le décor : tringle de laiton, frange, rideaux ouverts, lumière et plancher. */
+.scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--light-spot), var(--color-bg); pointer-events: none; }
+.scene-floor {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--size-floor);
+  background:
+    var(--light-floor),
+    repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 2px), var(--color-wood-light) calc(12.5% - 2px) 12.5%),
+    linear-gradient(var(--color-wood-warm), var(--color-wood-light));
+  border-top: var(--border-width-thick) solid var(--color-wood-light);
+}
+.scene-curtain { position: absolute; top: 0; width: var(--size-curtain); height: 96%; }
+.scene-curtain-left { left: 0; }
+.scene-curtain-right { right: 0; transform: scaleX(-1); }
+.scene-valance { position: absolute; inset: 0 0 auto; width: 100%; height: var(--size-valance); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-:root[data-reduced-motion='true'] *, :root[data-reduced-motion='true'] *::before {
+:root[data-reduced-motion='true'] *, :root[data-reduced-motion='true'] *::before, :root[data-reduced-motion='true'] *::after {
   animation: none !important;
   transition: none !important;
 }

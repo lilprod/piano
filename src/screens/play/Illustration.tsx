@@ -24,7 +24,13 @@ const DRAWINGS: Record<string, () => ReactNode> = {
       {[0, 1, 3, 4, 5].map((i) => (
         <rect key={i} x={35 + i * 30} y="20" width="19" height="60" fill={wood} />
       ))}
-      <path d="M22 165c-4-20 0-48 3-60 2-9 13-9 14 0l4 32c14-8 40-10 55 2v26z" fill={paper} stroke={wood} strokeWidth="4" strokeLinejoin="round" />
+      <path
+        d="M20 104c0-13 23-13 24 0l3 22c4-5 9-9 15-11l-2-20c-1-12 17-14 19-2l3 18 3-26c2-12 20-10 19 2l-2 25 7-22c4-11 20-6 17 5l-7 26 10-14c7-9 20-1 15 9l-21 56H48c-18-10-27-38-28-68z"
+        fill="var(--color-wood-honey)"
+        stroke={wood}
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
       <circle cx="32" cy="104" r="9" fill={red} />
       <text x="32" y="109" textAnchor="middle" fill="var(--color-on-curtain)" fontSize="13" fontWeight="bold">1</text>
     </>

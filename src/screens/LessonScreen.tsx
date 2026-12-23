@@ -3,7 +3,7 @@ import { navigate, type ScreenProps } from '../app/router';
 import { services } from '../app/services';
 import type { Chart, Lesson, LessonStep, RunResult } from '../contracts';
 import { fr } from '../i18n/fr';
-import { Button, LinkButton, Loading, Mascot, Notice, StateMessage } from '../ui';
+import { Button, Icon, LinkButton, Loading, Mascot, Scene, StateMessage, StepKeys } from '../ui';
 import { isVirtual } from './inputs';
 import { nextLesson, orderedLessons } from './lessons';
 import { ExploreStage } from './play/ExploreStage';
@@ -92,42 +92,42 @@ function Player({ lesson }: { lesson: Lesson }) {
 
   return (
     <>
+      {(result || practice) && <Scene />}
       <header className="lesson-head">
-        <div>
-          <h1>{lesson.title}</h1>
+        <LinkButton href="#/" variant="quiet">
+          <Icon name="close" /> {fr.lesson.quit}
+        </LinkButton>
+        <h1>{lesson.title}</h1>
+        <div className="progress">
+          <span>{fr.lesson.stepOf(index + 1, steps.length)}</span>
+          <StepKeys current={index + 1} total={steps.length} />
+        </div>
+      </header>
+
+      <div className={result || practice ? 'visually-hidden' : 'step-head'}>
+        <h2 ref={heading} tabIndex={-1}>
+          {stepTitle(step, lesson)}
+        </h2>
+        {step.kind === 'explain' && index === 0 && (
           <p>
             <strong>{fr.lesson.goal} :</strong> {lesson.goal}
           </p>
-        </div>
-        <LinkButton href="#/" variant="quiet">
-          {fr.lesson.quit}
-        </LinkButton>
-      </header>
-
-      <div className="progress">
-        <span>{fr.lesson.stepOf(index + 1, steps.length)}</span>
-        <progress max={steps.length} value={index + 1} aria-hidden="true" />
+        )}
+        {playable && chart && (
+          <p>{step.kind === 'practice' && step.mode === 'wait' ? fr.lesson.waitHint : fr.lesson.flowHint}</p>
+        )}
       </div>
-
-      <h2 ref={heading} tabIndex={-1}>
-        {stepTitle(step, lesson)}
-      </h2>
 
       {step.kind === 'explain' && (
         <>
           <div className="speech">
             <Mascot />
-            <p>{step.text}</p>
+            <p className="bubble">{step.text}</p>
           </div>
           {step.highlight && step.highlight.length > 0 && (
-            <>
-              <p className="muted">
-                {lesson.instrument === 'piano' ? fr.lesson.exploreHint : fr.lesson.exploreHintGuitar}
-              </p>
-              <ExploreStage instrument={lesson.instrument} highlight={step.highlight} source={source} />
-            </>
+            <ExploreStage instrument={lesson.instrument} highlight={step.highlight} source={source} />
           )}
-          <div className="actions">
+          <div className="actions actions-end">
             <Button key={index} variant="primary" onClick={advance} autoFocus={index === 0}>
               {fr.common.continue}
             </Button>
@@ -174,32 +174,27 @@ function Player({ lesson }: { lesson: Lesson }) {
       )}
 
       {playable && chart && !result && !practice && (
-        <>
-          <p className="muted">
-            {step.kind === 'practice' && step.mode === 'wait' ? fr.lesson.waitHint : fr.lesson.flowHint}
-          </p>
-          <PlayStage
-            key={`${index}-${attempt}`}
-            chart={chart}
-            mode={step.kind === 'practice' ? step.mode : 'flow'}
-            speed={currentSpeed}
-            aid={step.kind === 'challenge' ? step.aid : 'full'}
-            onFinish={finish}
-            onSkip={step.kind === 'practice' ? advance : undefined}
-          />
-        </>
+        <PlayStage
+          key={`${index}-${attempt}`}
+          chart={chart}
+          mode={step.kind === 'practice' ? step.mode : 'flow'}
+          speed={currentSpeed}
+          aid={step.kind === 'challenge' ? step.aid : 'full'}
+          onFinish={finish}
+          onSkip={step.kind === 'practice' ? advance : undefined}
+        />
       )}
 
       {practice && (
-        <div className="panel state">
+        <div className="state">
           <Mascot mood={practice.stars > 0 ? 'happy' : 'cheer'} />
-          <Notice tone={practice.stars > 0 ? 'success' : 'warning'}>
-            <p>
-              <strong>{practice.stars > 0 ? fr.practice.great : fr.practice.almost}</strong>{' '}
+          <div role="status">
+            <p className="display">{practice.stars > 0 ? fr.practice.great : fr.practice.almost}</p>
+            <p className="lead">
               {fr.practice.text(Math.round(practice.accuracy * 100))}{' '}
               {step.kind === 'challenge' && fr.practice.noStars}
             </p>
-          </Notice>
+          </div>
           <div className="actions">
             {step.kind === 'challenge' ? (
               <Button variant="primary" onClick={() => restart(null)} autoFocus>
@@ -251,7 +246,7 @@ export default function LessonScreen({ param }: ScreenProps) {
   const lesson = chosen ? services.content.lesson(chosen) : undefined;
 
   return (
-    <main id="contenu" tabIndex={-1} className="page">
+    <main id="contenu" tabIndex={-1} className="page page-lesson">
       {status === 'error' ? (
         <StateMessage level={1} alert title={fr.loadError.title} text={fr.loadError.text}>
           <Button variant="primary" onClick={() => void load()}>

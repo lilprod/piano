@@ -1,86 +1,107 @@
 /*
- * Variables de design de MusiQuest : bois, laiton, scène de concert.
+ * Variables de design de MusiQuest : le soir du concert (velours, laiton, bois, touches).
  * Seul endroit où écrire des valeurs. Le rendu Canvas lit les mêmes variables
  * avec getComputedStyle(document.documentElement).getPropertyValue('--nom').
  * Les couleurs restent en #rrggbb ou rgb() pour être utilisables telles quelles par le Canvas.
  */
 :root {
-  /* Pages : papier à musique, encre brune */
-  --color-bg: #f7eedd;
-  --color-surface: #fffaf0;
-  --color-surface-sunken: #ecdfc5;
-  --color-text: #2b1d16;
-  --color-text-muted: #644d3d;
-  --color-border: #8a6f55;
-  --color-border-soft: #dac7a5;
+  /* La salle : fond de toutes les pages */
+  --color-bg: #2e0f1a;
+  --color-bg-lit: #6b2233;
+  --color-bg-deep: #1c0a11;
+  --color-on-bg: #fff1d8;
+  --color-on-bg-muted: #e0bfae;
+
+  /* La partition : papier clair, encre foncée */
+  --color-surface: #fff8ea;
+  --color-surface-sunken: #f3e2c4;
+  --color-text: #2a1318;
+  --color-text-muted: #6a4a45;
+  --color-border: #8f6a5a;
+  --color-border-soft: #dfc7a4;
 
   /* Bois et laiton */
-  --color-wood: #2b1d16;
-  --color-wood-light: #4a3124;
-  --color-on-wood: #fbf1dc;
-  --color-brass: #e0ab47;
-  --color-brass-strong: #b9842a;
-  --color-brass-ink: #6e4a0c;
-  --color-on-brass: #2b1d16;
-  --color-curtain: #8f2b2b;
+  --color-wood: #2a1318;
+  --color-wood-light: #7d4128;
+  --color-wood-warm: #c2703a;
+  --color-wood-honey: #e39a55;
+  --color-on-wood: #fff1d8;
+  --color-brass: #f5bd48;
+  --color-brass-light: #ffdc8a;
+  --color-brass-strong: #b3751b;
+  --color-brass-ink: #74480a;
+  --color-on-brass: #2a1318;
+
+  /* Velours */
+  --color-curtain: #b32a3c;
+  --color-curtain-light: #cf4351;
+  --color-curtain-dark: #7f1a2c;
   --color-on-curtain: #fff4e4;
-  --color-focus: #1d5fa8;
-  --color-focus-on-dark: #9fd0ff;
+
+  --color-focus: #14569c;
+  --color-focus-on-dark: #a6dcff;
 
   /* États : toujours accompagnés d'un texte ou d'une forme */
-  --color-success: #2d6a3e;
-  --color-success-bg: #dcecd4;
-  --color-warning: #7a4d00;
-  --color-warning-bg: #fbe8b6;
-  --color-danger: #9b2c2c;
-  --color-danger-bg: #f7ddd3;
+  --color-success: #20603a;
+  --color-success-bg: #d9efcf;
+  --color-warning: #704600;
+  --color-warning-bg: #ffe7ad;
+  --color-danger: #8f2433;
+  --color-danger-bg: #fde0d6;
 
   /* Scène (Canvas) */
-  --color-stage-bg: #1f1511;
-  --color-stage-lane: #2d1f18;
-  --color-stage-line: #6b5243;
-  --color-stage-text: #fbf1dc;
-  --color-stage-text-muted: #c9b596;
-  --color-hit-line: #e0ab47;
+  --color-stage-bg: #1a0d12;
+  --color-stage-lane: #28161c;
+  --color-stage-line: #6f4c4b;
+  --color-stage-text: #fff1d8;
+  --color-stage-text-muted: #d9bba6;
+  --color-hit-line: #f5bd48;
 
   /* Mains : droite = rond, gauche = losange (la forme compte, pas seulement la couleur) */
-  --color-hand-right: #f2b441;
-  --color-hand-left: #63c3d1;
-  --color-on-hand: #1f1511;
+  --color-hand-right: #f9bf45;
+  --color-hand-left: #5fcbd6;
+  --color-on-hand: #1a0d12;
 
   /* Jugements */
   --color-judge-perfect: #8fe08a;
   --color-judge-good: #c3e27a;
-  --color-judge-ok: #f2c14e;
-  --color-judge-miss: #f08a78;
+  --color-judge-ok: #f7c95a;
+  --color-judge-miss: #ff9a86;
 
   /* Clavier */
   --color-key-white: #fffaf0;
-  --color-key-white-edge: #8a6f55;
-  --color-key-black: #241813;
-  --color-key-pressed: #e0ab47;
-  --color-key-target: #63c3d1;
-  --color-key-label: #2b1d16;
-  --color-key-label-on-black: #fbf1dc;
+  --color-key-white-edge: #8f6a5a;
+  --color-key-black: #22131a;
+  --color-key-pressed: #f5bd48;
+  --color-key-target: #5fcbd6;
+  --color-key-label: #2a1318;
+  --color-key-label-on-black: #fff1d8;
 
   /* Manche */
-  --color-fretboard: #5a3a26;
-  --color-fret: #cbb894;
-  --color-string: #e8ddc4;
-  --color-inlay: #f7eedd;
+  --color-fretboard: #63321f;
+  --color-fret: #d9c39c;
+  --color-string: #f1e6cd;
+  --color-inlay: #fff1d8;
 
-  /* Typographie (polices du système : aucun téléchargement) */
-  --font-body: ui-rounded, 'Nunito', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, 'URW Palladio L', Georgia, serif;
+  /* Touches (boutons) : dessus et tranche */
+  --color-ebony: #3b1a26;
+  --color-ebony-hover: #52263a;
+  --color-ebony-edge: #12060b;
+  --color-ebony-line: #a5736b;
+
+  /* Typographie : polices servies par l'application (SIL OFL 1.1) */
+  --font-body: 'Lexend', system-ui, sans-serif;
+  --font-display: 'Caprasimo', 'Lexend', Georgia, serif;
   --font-size-xs: 0.8125rem;
   --font-size-sm: 0.9375rem;
   --font-size-md: 1.0625rem;
-  --font-size-lg: 1.3125rem;
-  --font-size-xl: 1.625rem;
-  --font-size-xxl: 2.125rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+  --font-size-xxl: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+  --font-size-hero: clamp(2.5rem, 1.5rem + 4.4vw, 5rem);
   --font-weight-regular: 400;
   --font-weight-bold: 700;
-  --line-height-tight: 1.2;
+  --line-height-tight: 1.08;
   --line-height-body: 1.5;
 
   /* Espacements */
@@ -91,28 +112,44 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
+  --space-8: 4.5rem;
 
-  /* Formes */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.375rem;
+  /* Formes : une touche est presque droite en haut, arrondie en bas */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1.125rem;
+  --radius-key: 0.3rem 0.3rem 0.8rem 0.8rem;
   --radius-pill: 999px;
   --border-width: 2px;
   --border-width-thick: 4px;
-  --shadow-card: 0 2px 0 var(--color-border-soft), 0 8px 24px rgb(43 29 22 / 10%);
-  --shadow-button: 0 3px 0 var(--color-brass-strong);
+  --key-travel: 5px;
+  --shadow-paper: 0 18px 40px rgb(12 3 7 / 45%);
+  --shadow-stage: 0 0 0 1px rgb(245 189 72 / 55%), 0 20px 60px rgb(8 2 5 / 60%);
+  --veil: rgb(26 13 18 / 58%);
+
+  /* Lumière */
+  --light-spot: radial-gradient(ellipse 60% 75% at 50% 42%, var(--color-bg-lit), transparent 72%);
+  --light-floor: linear-gradient(rgb(20 6 10 / 45%), transparent 45%);
 
   /* Dimensions */
   --size-target: 2.75rem; /* 44 px : cible tactile minimale */
-  --size-content: 60rem;
+  --size-button: 3.25rem;
+  --size-content: 62rem;
+  --size-stage: 84rem;
   --size-text: 36rem;
   --size-stage-min: 15rem;
-  --size-stage-max: 34rem;
-  --size-stage-guitar: 27.5rem;
-  --size-mascot: 6rem;
+  --size-stage-min-guitar: 21rem;
+  --size-explore: 22rem;
+  --size-mascot: 7rem;
+  --size-mascot-lg: 11rem;
   --size-card-min: 16rem;
+  --size-floor: clamp(5rem, 20%, 11rem);
+  --size-curtain: clamp(0px, calc((100vw - var(--size-content)) / 2), 17rem);
+  --size-valance: 1.5rem;
 
-  /* Mouvement */
-  --duration-fast: 120ms;
-  --duration-slow: 600ms;
+  /* Mouvement : l'enfoncement d'une touche, puis l'entrée en scène */
+  --duration-fast: 110ms;
+  --duration-slow: 520ms;
+  --ease-key: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);
 }

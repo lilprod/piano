@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Judgement, RunResult, RunReward } from '../../contracts';
 import { fr } from '../../i18n/fr';
-import { Button, Mascot, Notice, Stars } from '../../ui';
+import { Button, Fanfare, LinkButton, Mascot, Notice, Stars } from '../../ui';
 
 export type SaveState = { status: 'saving' } | { status: 'saved'; reward: RunReward } | { status: 'error' };
 
@@ -28,12 +28,12 @@ export function Results({
   const reward = save.status === 'saved' ? save.reward : null;
 
   return (
-    <section className="panel results" aria-labelledby="results-title">
-      <Mascot mood={passed ? 'happy' : 'cheer'} />
+    <section className="results" aria-labelledby="results-title">
+      {passed && <Fanfare />}
+      <Stars count={result.stars} />
       <h2 id="results-title" ref={title} tabIndex={-1}>
         {fr.results.title[result.stars]}
       </h2>
-      <Stars count={result.stars} />
       <dl className="figures">
         <div>
           <dt>{fr.results.accuracy}</dt>
@@ -43,18 +43,19 @@ export function Results({
           <dt>{fr.results.maxCombo}</dt>
           <dd>{result.maxCombo}</dd>
         </div>
-        {reward && (
+        {reward && reward.xpGained > 0 && (
           <div>
             <dt>{fr.results.xp}</dt>
             <dd>+{reward.xpGained}</dd>
           </div>
         )}
       </dl>
-      <h3>{fr.results.details}</h3>
-      <ul className="badge-line">
+      <h3 className="visually-hidden">{fr.results.details}</h3>
+      <ul className="tally">
         {JUDGEMENTS.map((judgement) => (
-          <li key={judgement} className="chip">
-            {fr.results.judgement[judgement]} : {result.perNote.filter((note) => note.judgement === judgement).length}
+          <li key={judgement} className={`tally-${judgement}`}>
+            <strong>{result.perNote.filter((note) => note.judgement === judgement).length}</strong>{' '}
+            {fr.results.judgement[judgement]}
           </li>
         ))}
       </ul>
@@ -73,17 +74,28 @@ export function Results({
       )}
       {reward && reward.newBadges.length > 0 && <Notice tone="success">{fr.results.badges(reward.newBadges.length)}</Notice>}
       {reward && reward.unlockedLessonIds.length > 0 && <Notice tone="success">{fr.results.unlocked}</Notice>}
+      <Mascot mood={passed ? 'happy' : 'cheer'} />
       <div className="actions">
         {onNext && (
           <Button variant="primary" onClick={onNext}>
             {fr.results.next}
           </Button>
         )}
-        <Button onClick={onReplay}>{fr.results.replay}</Button>
+        {/* Sans leçon suivante ouverte : on rentre si c'est réussi, on rejoue sinon. */}
+        {passed && !onNext && save.status === 'saved' && (
+          <LinkButton href="#/" variant="primary">
+            {fr.common.home}
+          </LinkButton>
+        )}
+        <Button variant={passed ? 'default' : 'primary'} onClick={onReplay}>
+          {fr.results.replay}
+        </Button>
         {onSlower && <Button onClick={onSlower}>{fr.results.slower}</Button>}
-        <a className="btn btn-quiet" href="#/">
-          {fr.common.home}
-        </a>
+        {(!passed || onNext || save.status !== 'saved') && (
+          <LinkButton href="#/" variant="quiet">
+            {fr.common.home}
+          </LinkButton>
+        )}
       </div>
     </section>
   );

@@ -10,9 +10,19 @@ export function Button({ variant = 'default', className = '', ...props }: Button
   return <button type="button" className={`btn btn-${variant} ${className}`} {...props} />;
 }
 
-export function LinkButton({ href, variant = 'default', children }: { href: string; variant?: Variant; children: ReactNode }) {
+export function LinkButton({
+  href,
+  variant = 'default',
+  className = '',
+  children,
+}: {
+  href: string;
+  variant?: Variant;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <a className={`btn btn-${variant}`} href={href}>
+    <a className={`btn btn-${variant} ${className}`} href={href}>
       {children}
     </a>
   );
@@ -58,7 +68,7 @@ export function StateMessage({
 }) {
   const Title = level === 1 ? 'h1' : 'h2';
   return (
-    <div className="panel state" role={alert ? 'alert' : undefined}>
+    <div className="state" role={alert ? 'alert' : undefined}>
       <Mascot mood={mood} />
       <Title>{title}</Title>
       <p>{text}</p>
@@ -74,6 +84,19 @@ export function Stars({ count }: { count: 0 | 1 | 2 | 3 }) {
         <svg key={n} className={n <= count ? 'star star-on' : 'star'} viewBox="0 0 24 24" aria-hidden="true">
           <path d="m12 2.500 2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500-4.800-4.600 6.600-.9z" />
         </svg>
+      ))}
+    </span>
+  );
+}
+
+/** Avancement en petit clavier : touches jouées, touche en cours, touches à venir. Le texte est à côté. */
+export function StepKeys({ current, total }: { current: number; total: number }) {
+  return (
+    <span className="keys" aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={i + 1 < current ? 'key key-done' : i + 1 === current ? 'key key-on' : 'key'}>
+          {i + 1 < current ? <Icon name="check" /> : i + 1}
+        </span>
       ))}
     </span>
   );

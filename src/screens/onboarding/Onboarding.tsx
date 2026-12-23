@@ -3,7 +3,7 @@ import { navigate } from '../../app/router';
 import { services } from '../../app/services';
 import type { InputDevice, InputError, InputSource, Instrument } from '../../contracts';
 import { fr } from '../../i18n/fr';
-import { Button, Icon, Mascot, Notice, type IconName } from '../../ui';
+import { Art, Button, Icon, Mascot, Notice, type ArtName } from '../../ui';
 import { InputErrorPanel } from '../InputErrorPanel';
 import { toInputError } from '../inputs';
 import { orderedLessons } from '../lessons';
@@ -14,13 +14,13 @@ import { Tuning } from './Tuning';
 type Step = 'instrument' | 'have' | 'connect' | 'plug' | 'tune' | 'test';
 
 function Choice({
-  icon,
+  art,
   title,
   hint,
   onClick,
   disabled,
 }: {
-  icon: IconName;
+  art: ArtName;
   title: string;
   hint: string;
   onClick(): void;
@@ -28,9 +28,9 @@ function Choice({
 }) {
   return (
     <button type="button" className="choice" onClick={onClick} disabled={disabled}>
-      <Icon name={icon} />
+      <Art name={art} />
       <span className="choice-title">{title}</span>
-      <span>{hint}</span>
+      <span className="choice-hint">{hint}</span>
     </button>
   );
 }
@@ -120,13 +120,13 @@ export function Onboarding({ onDone }: { onDone(): void }) {
 
   return (
     <div className="onboarding">
-      <Mascot mood={step === 'instrument' ? 'happy' : 'idle'} />
+      <Mascot mood={step === 'instrument' || devices.length > 0 ? 'happy' : 'idle'} />
       {step === 'instrument' && (
         <Question key="instrument" title={fr.onboarding.welcome}>
-          <p>{fr.onboarding.chooseInstrument}</p>
+          <p className="lead">{fr.onboarding.chooseInstrument}</p>
           <div className="choices">
-            <Choice icon="piano" title={fr.instrument.piano} hint={fr.onboarding.pianoHint} onClick={() => chooseInstrument('piano')} />
-            <Choice icon="guitar" title={fr.instrument.guitar} hint={fr.onboarding.guitarHint} onClick={() => chooseInstrument('guitar')} />
+            <Choice art="piano" title={fr.instrument.piano} hint={fr.onboarding.pianoHint} onClick={() => chooseInstrument('piano')} />
+            <Choice art="guitar" title={fr.instrument.guitar} hint={fr.onboarding.guitarHint} onClick={() => chooseInstrument('guitar')} />
           </div>
         </Question>
       )}
@@ -134,8 +134,8 @@ export function Onboarding({ onDone }: { onDone(): void }) {
       {step === 'have' && (
         <Question key="have" title={fr.onboarding.haveTitle}>
           <div className="choices">
-            <Choice icon={instrument} title={fr.onboarding.haveYes} hint={fr.onboarding.haveYesHint} onClick={() => setStep('connect')} />
-            <Choice icon="screen" title={fr.onboarding.haveNo} hint={fr.onboarding.haveNoHint} onClick={() => void finish('touch')} />
+            <Choice art={instrument} title={fr.onboarding.haveYes} hint={fr.onboarding.haveYesHint} onClick={() => setStep('connect')} />
+            <Choice art="screen" title={fr.onboarding.haveNo} hint={fr.onboarding.haveNoHint} onClick={() => void finish('touch')} />
           </div>
           <div className="actions">
             <Button variant="quiet" onClick={() => setStep('instrument')}>
@@ -155,9 +155,9 @@ export function Onboarding({ onDone }: { onDone(): void }) {
           {!mic && <Notice tone="warning">{fr.onboarding.micUnsupported}</Notice>}
           <div className="choices">
             {instrument === 'piano' && (
-              <Choice icon="cable" title={fr.source.midi} hint={fr.onboarding.midiHint} disabled={!midi || busy} onClick={() => open('midi')} />
+              <Choice art="cable" title={fr.source.midi} hint={fr.onboarding.midiHint} disabled={!midi || busy} onClick={() => open('midi')} />
             )}
-            <Choice icon="mic" title={fr.source.mic} hint={fr.onboarding.micHint} disabled={!mic || busy} onClick={() => open('mic')} />
+            <Choice art="mic" title={fr.source.mic} hint={fr.onboarding.micHint} disabled={!mic || busy} onClick={() => open('mic')} />
           </div>
           <div className="actions">
             <Button variant="quiet" onClick={() => setStep('have')}>
@@ -172,7 +172,7 @@ export function Onboarding({ onDone }: { onDone(): void }) {
 
       {step === 'plug' && (
         <Question key="plug" title={fr.onboarding.plugTitle}>
-          <ol>
+          <ol className="steps">
             {fr.onboarding.plugSteps.map((text) => (
               <li key={text}>{text}</li>
             ))}

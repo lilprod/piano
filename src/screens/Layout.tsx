@@ -46,25 +46,28 @@ export default function Layout({ children }: { children: ReactNode }) {
       <button type="button" className="btn skip" onClick={() => document.getElementById('contenu')?.focus()}>
         {fr.app.skip}
       </button>
-      <header className="top">
-        <a className="brand" href="#/">
-          <img src="/icons/icon.svg" alt="" />
-          {fr.app.name}
-        </a>
-        {!focused && (
-          <nav aria-label={fr.app.nav}>
-            <ul>
-              {NAV.map((route) => (
-                <li key={route}>
-                  <a href={href(route)} aria-current={name === route ? 'page' : undefined}>
-                    {fr.nav[route]}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-      </header>
+      {/* En leçon, la barre de la leçon remplace l'en-tête : la scène garde toute la hauteur. */}
+      {name !== 'lesson' && (
+        <header className="top">
+          <a className="brand" href="#/">
+            <img src="/icons/icon.svg" alt="" />
+            {fr.app.name}
+          </a>
+          {!focused && (
+            <nav aria-label={fr.app.nav}>
+              <ul>
+                {NAV.map((route) => (
+                  <li key={route}>
+                    <a href={href(route)} aria-current={name === route ? 'page' : undefined}>
+                      {fr.nav[route]}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </header>
+      )}
       {children}
     </>
   );

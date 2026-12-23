@@ -178,7 +178,7 @@ export function PlayStage({
   );
 
   return (
-    <div className="stage">
+    <div className="stage" data-status={status}>
       {error && <InputErrorPanel error={error} source={source} onRetry={launch} onChoose={choose} />}
 
       {reconnected && paused && <Notice tone="success">{fr.reconnected}</Notice>}
@@ -186,9 +186,6 @@ export function PlayStage({
       <div className="stage-bar">
         {!playing ? (
           <>
-            <Button ref={primary} variant="primary" onClick={launch} disabled={starting}>
-              <Icon name="play" /> {starting ? fr.onboarding.connecting : fr.stage.start}
-            </Button>
             <label className="field">
               <span>{fr.stage.input}</span>
               <select value={isVirtual(source) ? 'touch' : source} onChange={(e) => choose(e.target.value as InputSource)}>
@@ -217,11 +214,7 @@ export function PlayStage({
           </>
         ) : (
           <>
-            {paused ? (
-              <Button key="resume" ref={primary} variant="primary" onClick={resume}>
-                <Icon name="play" /> {fr.stage.resume}
-              </Button>
-            ) : (
+            {!paused && (
               <Button key="pause" ref={primary} onClick={pause}>
                 <Icon name="pause" /> {fr.stage.pause}
               </Button>
@@ -229,16 +222,6 @@ export function PlayStage({
             <Button onClick={launch}>
               <Icon name="restart" /> {fr.stage.restart}
             </Button>
-            <dl className="hud">
-              <div>
-                <dt>{fr.stage.combo}</dt>
-                <dd ref={combo}>0</dd>
-              </div>
-              <div>
-                <dt>{fr.stage.accuracy}</dt>
-                <dd ref={accuracy}>–</dd>
-              </div>
-            </dl>
           </>
         )}
         {mode === 'flow' && (
@@ -255,24 +238,56 @@ export function PlayStage({
           </>
         )}
         {speed < 1 && <span className="chip">{fr.stage.speed(Math.round(speed * 100))}</span>}
+        {playing && (
+          <dl className="hud">
+            <div>
+              <dt>{fr.stage.combo}</dt>
+              <dd ref={combo}>0</dd>
+            </div>
+            <div>
+              <dt>{fr.stage.accuracy}</dt>
+              <dd ref={accuracy}>–</dd>
+            </div>
+          </dl>
+        )}
       </div>
 
-      <StageCanvas instrument={chart.instrument} chart={chart} label={fr.stage.stageLabel(chart.title)} frame={frame} />
+      <div className="stage-set">
+        <StageCanvas instrument={chart.instrument} chart={chart} label={fr.stage.stageLabel(chart.title)} frame={frame} />
+        {/* L'action du moment se trouve là où l'élève regarde déjà. */}
+        {(!playing || paused) && (
+          <div className="stage-cue">
+            {paused ? (
+              <Button key="resume" ref={primary} variant="primary" className="btn-big" onClick={resume}>
+                <Icon name="play" /> {fr.stage.resume}
+              </Button>
+            ) : (
+              <Button key="start" ref={primary} variant="primary" className="btn-big" onClick={launch} disabled={starting}>
+                <Icon name="play" /> {starting ? fr.onboarding.connecting : fr.stage.start}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
 
-      <p className="stage-status" role="status">
-        <strong>{STATUS_TEXT[status]}</strong> {isVirtual(source) ? fr.stage.keyboardHint : fr.stage.realHint}
-      </p>
-      {source === 'mic' && (
-        <p className="stage-status">
-          {fr.onboarding.headphones} {mode === 'flow' && fr.stage.micClick}
-        </p>
-      )}
-      <p className="stage-status rotate-hint">{fr.stage.rotate}</p>
-      {onSkip && (
-        <Button variant="quiet" onClick={onSkip}>
-          {fr.stage.skipStep}
-        </Button>
-      )}
+      <div className="stage-foot">
+        <div>
+          <p className="stage-status" role="status">
+            <strong>{STATUS_TEXT[status]}</strong> {isVirtual(source) ? fr.stage.keyboardHint : fr.stage.realHint}
+          </p>
+          {source === 'mic' && (
+            <p className="stage-status">
+              {fr.onboarding.headphones} {mode === 'flow' && fr.stage.micClick}
+            </p>
+          )}
+          <p className="stage-status rotate-hint">{fr.stage.rotate}</p>
+        </div>
+        {onSkip && (
+          <Button variant="quiet" onClick={onSkip}>
+            {fr.stage.skipStep}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
