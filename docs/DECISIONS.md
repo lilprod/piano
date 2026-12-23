@@ -17,3 +17,4 @@ Tenu par l'orchestrateur. Une ligne par décision.
 | Premier essai réel : piano numérique en USB, sur ordinateur | Matériel de l'utilisateur ; la guitare et le micro restent à essayer |
 | La phase 2 commence avant l'essai sur un vrai instrument | Demande de l'utilisateur ; la détection reste isolée et réglable |
 | Accords de guitare à l'écran : un bouton par accord joue toutes ses cordes | Six appuis en 160 ms sont impossibles au doigt |
+| Les notes en trop baissent la précision au-delà de 10 %, sauf au micro | Sinon, jouer toutes les touches en rythme donne 3 étoiles |
