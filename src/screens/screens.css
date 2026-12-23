@@ -364,3 +364,7 @@ main:not([class]) nav { display: none; }
 .tally-good strong { color: var(--color-judge-good); }
 .tally-ok strong { color: var(--color-judge-ok); }
 .tally-miss strong { color: var(--color-judge-miss); }
+
+/* Curseurs et listes, sur le fond comme sur le papier. */
+.slider { flex: 1; min-width: 10rem; max-width: 20rem; height: var(--size-target); accent-color: var(--color-brass); cursor: pointer; }
+.panel .slider { accent-color: var(--color-success); }
