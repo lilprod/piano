@@ -1,0 +1,181 @@
+/** Piano : notes tombantes (ou partition fixe) au-dessus du clavier. */
+import type { AidLevel, ChartNote, EngineState } from '../contracts';
+import { CanvasRenderer } from './base';
+import { keyAt, keyRange, layoutKeyboard, type Key, type KeyboardLayout } from './keyboard';
+import { dueNotes, recentResults } from './marks';
+import { noteName } from './names';
+import { disc, handShape, judgementColor, judgementMark, line, roundedRect, type Ctx } from './shapes';
+
+/** Temps du morceau visibles au-dessus du clavier. */
+const BEATS_AHEAD = 4;
+
+const handOf = (note: ChartNote): 'left' | 'right' => note.hand ?? (note.midi < 60 ? 'left' : 'right');
+
+export class PianoRenderer extends CanvasRenderer {
+  private keyboard: KeyboardLayout | null = null;
+
+  protected layout(): void {
+    const range = keyRange(this.timeline.notes.map((note) => note.midi), this.width);
+    const whiteWidth = this.width / (range[1] - range[0] + 1);
+    const share = this.chart ? 0.3 : 0.75;
+    const height = Math.min(
+      this.height,
+      Math.max(88, Math.min(this.height * share, whiteWidth * 4.5, this.chart ? 200 : 320)),
+    );
+    this.keyboard = layoutKeyboard(range, this.width, this.height - height, height);
+  }
+
+  protected locate(x: number, y: number): number | null {
+    return this.keyboard ? keyAt(this.keyboard, x, y) : null;
+  }
+
+  protected paint(ctx: Ctx, state: EngineState | null, aid: AidLevel, pressed: ReadonlySet<number>): void {
+    const keyboard = this.keyboard;
+    if (!keyboard) return;
+    const falling = this.chart !== null && (aid === 'full' || aid === 'partial');
+    if (falling) this.paintFalling(ctx, keyboard, state, aid);
+    this.paintKeyboard(ctx, keyboard, aid, pressed);
+    if (falling) {
+      for (const note of dueNotes(this.timeline, state)) this.paintTarget(ctx, keyboard, note, aid);
+    }
+    this.paintMarks(ctx, keyboard, state, aid);
+    this.countdown(ctx, state, this.width / 2, keyboard.top / 2, Math.min(96, keyboard.top * 0.3), this.theme.stageText);
+  }
+
+  private paintFalling(ctx: Ctx, keyboard: KeyboardLayout, state: EngineState | null, aid: AidLevel): void {
+    const { theme, chart } = this;
+    const hitY = keyboard.top;
+    const perBeat = hitY / BEATS_AHEAD;
+    const beat = state?.beat ?? 0;
+    const yOf = (at: number) => hitY - (at - beat) * perBeat;
+
+    // Couloirs des touches noires, puis barres de mesure.
+    ctx.fillStyle = theme.stageLane;
+    for (const key of keyboard.black) ctx.fillRect(key.x, 0, key.width, hitY);
+    ctx.strokeStyle = theme.stageLine;
+    ctx.lineWidth = 1;
+    for (const key of keyboard.white) {
+      if (key.midi % 12 === 0 || key.midi % 12 === 5) line(ctx, key.x, 0, key.x, hitY);
+    }
+    const bar = chart?.beatsPerBar ?? 4;
+    for (let at = Math.ceil(beat / bar) * bar; at < beat + BEATS_AHEAD; at += bar) {
+      line(ctx, 0, yOf(at), this.width, yOf(at));
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let fontSize = 0;
+    this.timeline.forEachIn(beat, beat + BEATS_AHEAD, (note) => {
+      const key = keyboard.keys.get(note.midi);
+      if (!key) return;
+      const hand = handOf(note);
+      const width = Math.max(4, key.width * (key.black ? 0.95 : 0.72));
+      const x = key.x + (key.width - width) / 2;
+      const bottom = yOf(note.startBeat);
+      const height = Math.max(6, note.durationBeats * perBeat - 3);
+      const top = bottom - height;
+      const result = state?.results.get(note.id);
+
+      ctx.globalAlpha = result ? 0.35 : 1;
+      handShape(ctx, hand, x, top, width, height);
+      ctx.fillStyle = hand === 'left' ? theme.handLeft : theme.handRight;
+      ctx.fill();
+      if (result?.judgement === 'miss') {
+        ctx.strokeStyle = theme.judgeMiss;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // Les textes coûtent cher : seulement quand ils sont lisibles.
+      const size = Math.min(18, width * 0.55);
+      if (size < 8 || height < size + 4) return;
+      if (size !== fontSize) {
+        fontSize = size;
+        ctx.font = this.font(size);
+      }
+      ctx.fillStyle = theme.onHand;
+      const labelY = bottom - size * 0.9;
+      ctx.fillText(noteName(note.midi, this.noteNames), x + width / 2, labelY);
+      if (aid === 'full' && note.finger !== undefined && height >= size * 2.4) {
+        ctx.fillText(String(note.finger), x + width / 2, labelY - size * 1.2);
+      }
+    });
+
+    ctx.strokeStyle = theme.hitLine;
+    ctx.lineWidth = 4;
+    line(ctx, 0, hitY - 2, this.width, hitY - 2);
+  }
+
+  private paintKeyboard(ctx: Ctx, keyboard: KeyboardLayout, aid: AidLevel, pressed: ReadonlySet<number>): void {
+    const { theme } = this;
+    const { top, height, blackHeight } = keyboard;
+    const labels = this.chart === null || aid !== 'memory';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+
+    const paintKey = (key: Key, keyHeight: number) => {
+      const down = pressed.has(key.midi);
+      roundedRect(ctx, key.x + 0.5, top, key.width - 1, keyHeight, Math.min(6, key.width * 0.12));
+      ctx.fillStyle = down ? theme.keyPressed : key.black ? theme.keyBlack : theme.keyWhite;
+      ctx.fill();
+      ctx.strokeStyle = key.black && down ? theme.keyLabelOnBlack : theme.keyWhiteEdge;
+      ctx.lineWidth = down ? 3 : 1;
+      ctx.stroke();
+      if (down) {
+        // Barre au bas de la touche enfoncée : visible sans la couleur.
+        ctx.fillStyle = theme.keyLabel;
+        ctx.fillRect(key.x + key.width * 0.2, top + keyHeight - 8, key.width * 0.6, 4);
+      }
+      const size = Math.min(16, key.width * (key.black ? 0.45 : 0.34));
+      if (!labels || size < 8 || (key.black && !down)) return;
+      ctx.font = this.font(size);
+      ctx.fillStyle = key.black && !down ? theme.keyLabelOnBlack : theme.keyLabel;
+      ctx.fillText(noteName(key.midi, this.noteNames), key.x + key.width / 2, top + keyHeight - 14);
+    };
+
+    for (const key of keyboard.white) paintKey(key, height);
+    for (const key of keyboard.black) paintKey(key, blackHeight);
+  }
+
+  /** Repère sur la touche attendue : rond pour la main droite, losange pour la gauche. */
+  private paintTarget(ctx: Ctx, keyboard: KeyboardLayout, note: ChartNote, aid: AidLevel): void {
+    const key = keyboard.keys.get(note.midi);
+    if (!key) return;
+    const r = Math.min(key.width * (key.black ? 0.45 : 0.34), 16);
+    const x = key.x + key.width / 2;
+    const y = keyboard.top + (key.black ? keyboard.blackHeight * 0.7 : keyboard.height * 0.72);
+    if (handOf(note) === 'left') handShape(ctx, 'left', x - r, y - r, r * 2, r * 2);
+    else disc(ctx, x, y, r);
+    ctx.fillStyle = this.theme.keyTarget;
+    ctx.fill();
+    ctx.strokeStyle = this.theme.keyLabel;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (aid === 'full' && note.finger !== undefined) {
+      ctx.fillStyle = this.theme.keyLabel;
+      ctx.font = this.font(r * 1.3);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(note.finger), x, y);
+    }
+  }
+
+  private paintMarks(ctx: Ctx, keyboard: KeyboardLayout, state: EngineState | null, aid: AidLevel): void {
+    recentResults(this.timeline, state, (note, result, age) => {
+      const key = keyboard.keys.get(note.midi);
+      // Sans notes à l'écran, signaler un raté reviendrait à montrer la note attendue.
+      if (!key || (aid === 'memory' && result.judgement === 'miss')) return;
+      const r = Math.min(16, Math.max(7, key.width * 0.3));
+      const rise = this.reducedMotion ? 0 : age * 24;
+      const x = key.x + key.width / 2;
+      const y = keyboard.top - r - 6 - rise;
+      ctx.globalAlpha = this.reducedMotion ? 1 : 1 - age * 0.6;
+      disc(ctx, x, y, r * 1.35);
+      ctx.fillStyle = this.theme.stageBg;
+      ctx.fill();
+      judgementMark(ctx, result.judgement, x, y, r, judgementColor(this.theme, result.judgement));
+      ctx.globalAlpha = 1;
+    });
+  }
+}
