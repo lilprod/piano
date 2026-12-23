@@ -9,7 +9,7 @@ const MARK_AFTER = 1;
 
 /** Notes à jouer maintenant et pas encore jugées. */
 export function dueNotes(timeline: Timeline, state: EngineState | null, passage: Passage | null): ChartNote[] {
-  if (!state || state.status === 'countdown' || state.status === 'finished') return [];
+  if (!state || state.status === 'idle' || state.status === 'countdown' || state.status === 'finished') return [];
   const due: ChartNote[] = [];
   timeline.forEachIn(state.beat - 0.5, state.beat + 0.15, (note) => {
     if (isOutside(passage, note.startBeat)) return;

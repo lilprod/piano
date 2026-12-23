@@ -307,6 +307,78 @@ describe('accords', () => {
   });
 });
 
+/** Bouton d'accord à l'écran : une note par corde, à quelques millisecondes d'écart. */
+describe('accord reçu en notes séparées', () => {
+  const EM = [40, 47, 52, 55, 59, 64];
+  const AM = [45, 52, 57, 60, 64];
+  const chart = chartOf(
+    [...EM.map((midi): Spec => [0, midi, 'Em']), ...AM.map((midi): Spec => [2, midi, 'Am'])],
+    { instrument: 'guitar' },
+  );
+  const strum = (engine: GameEngine, midis: number[], time: number, gap = 0.004) =>
+    midis.forEach((midi, i) => {
+      engine.handle(on(midi, time + i * gap, 'touch'));
+      // Une image peut tomber au milieu du coup de main.
+      engine.tick(time + i * gap);
+    });
+  const touch: RunOptions = { ...flow, source: 'touch' };
+  const touchWait: RunOptions = { ...wait, source: 'touch' };
+
+  it.each([
+    ['des graves vers les aiguës', EM, AM],
+    ['des aiguës vers les graves', [...EM].reverse(), [...AM].reverse()],
+  ])('en flux, %s : toutes les cordes sont parfaites', (_, first, second) => {
+    const engine = engineFor(chart, touch);
+    strum(engine, first, ZERO - 0.012);
+    strum(engine, second, ZERO + 2);
+    const state = engine.tick(ZERO + 5);
+    expect(state).toMatchObject({ status: 'finished', combo: 11, accuracy: 1 });
+    expect(engine.result()?.maxCombo).toBe(11);
+  });
+
+  it('en flux, au même instant ou étalé sur 30 ms, puis un accord manqué', () => {
+    const engine = engineFor(chart, touch);
+    strum(engine, EM, ZERO, 0);
+    expect(engine.tick(ZERO + 0.1)).toMatchObject({ combo: 6 });
+    const late = engineFor(chart, touch);
+    strum(late, EM, ZERO + 0.01, 0.006);
+    expect([...late.tick(ZERO + 0.1).results.values()].map((r) => r.judgement)).toEqual(Array(6).fill('perfect'));
+    expect(late.tick(ZERO + 3).accuracy).toBeCloseTo(6 / 11, 9);
+  });
+
+  it('en flux, des accords rapprochés ne se volent pas leurs cordes', () => {
+    // Croches à 120 bpm : 250 ms entre deux accords identiques.
+    const eighths = chartOf(
+      [0, 0.5, 1].flatMap((beat) => EM.map((midi): Spec => [beat, midi, 'Em'])),
+      { instrument: 'guitar', bpm: 120 },
+    );
+    const engine = engineFor(eighths, touch);
+    for (const beat of [0, 0.5, 1]) strum(engine, EM, START + 2 + beat / 2 + 0.03);
+    expect(engine.tick(START + 6)).toMatchObject({ combo: 18, accuracy: 1 });
+  });
+
+  it.each([
+    ['en attendant', ZERO + 7],
+    ['un peu en avance', ZERO - 0.5],
+  ])('en attente, joué %s : parfait, et le morceau avance', (_, time) => {
+    const engine = engineFor(chart, touchWait);
+    strum(engine, EM, time);
+    expect([...engine.tick(time + 0.05).results.values()].map((r) => r.judgement)).toEqual(Array(6).fill('perfect'));
+    // Arrivé sur le deuxième accord, il attend à nouveau.
+    expect(engine.tick(time + 10)).toMatchObject({ status: 'waiting', beat: 2, combo: 6 });
+    strum(engine, AM, time + 10);
+    expect(engine.tick(time + 14)).toMatchObject({ status: 'finished', combo: 11, accuracy: 1 });
+  });
+
+  it('en attente, le mauvais accord ne fait pas avancer, le bon passe ensuite', () => {
+    const engine = engineFor(chart, touchWait);
+    strum(engine, [48, 57, 62], ZERO + 1);
+    expect(engine.tick(ZERO + 2)).toMatchObject({ status: 'waiting', beat: 0, combo: 0 });
+    strum(engine, EM, ZERO + 3);
+    expect([...engine.tick(ZERO + 3.1).results.values()].map((r) => r.judgement)).toEqual(Array(6).fill('ok'));
+  });
+});
+
 describe('pause', () => {
   const chart = chartOf([[0, 60], [1, 62], [2, 64]]);
 

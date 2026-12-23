@@ -243,6 +243,7 @@ export class GuitarRenderer extends CanvasRenderer {
     }
 
     for (const dots of [outside, judged, pending]) {
+      if (dots.length === 0) continue;
       const alpha = dots === outside ? DIMMED : dots === judged ? 0.35 : 1;
       ctx.fillStyle = theme.handRight;
       ctx.globalAlpha = alpha * 0.55;
@@ -356,7 +357,7 @@ export class GuitarRenderer extends CanvasRenderer {
       const label = position.fret === 0 ? noteName(note.midi, this.noteNames) : aid === 'full' && note.finger;
       if (label) {
         ctx.fillStyle = this.theme.keyLabel;
-        ctx.font = this.font(radius * (position.fret === 0 ? 0.85 : 1.3));
+        ctx.font = this.font(Math.max(10, radius * (position.fret === 0 ? 0.85 : 1.3)));
         ctx.fillText(String(label), x, y);
       }
     }

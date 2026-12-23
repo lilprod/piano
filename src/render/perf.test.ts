@@ -3,7 +3,7 @@
  * dans un navigateur et n'est pas couverte ici.
  */
 import { describe, expect, it } from 'vitest';
-import type { AidLevel, Chart, EngineState, Instrument } from '../contracts';
+import type { Chart, EngineState, Instrument } from '../contracts';
 import { createRenderer } from './index';
 import { createTestCanvas } from './testCanvas';
 
@@ -44,7 +44,13 @@ describe.each(['piano', 'guitar'] as const)('500 notes au %s', (instrument) => {
       accuracy: 0,
       results: new Map(chart.notes.map((n) => [n.id, { noteId: n.id, judgement: 'good', offsetMs: 0 }])),
     };
-    for (const aid of ['full', 'score'] as AidLevel[]) {
+    // Avec un passage répété : atténuation, barres de reprise et tour suivant.
+    for (const [aid, loop] of [
+      ['full', null],
+      ['score', null],
+      ['full', { fromBeat: 0, toBeat: 4 }],
+    ] as const) {
+      renderer.setView({ loop });
       const times: number[] = [];
       for (let frame = 0; frame < 41; frame += 1) {
         target.reset();
