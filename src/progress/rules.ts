@@ -92,7 +92,7 @@ export const BADGES = {
 
 function earnedBadges(content: ContentCatalog, profile: Profile, result: RunResult): string[] {
   const earned: string[] = [];
-  if (result.stars >= 1) earned.push(BADGES.firstMelody);
+  if (result.stars >= 1 && result.mode === 'flow') earned.push(BADGES.firstMelody);
   if (profile.streak.days >= 7) earned.push(BADGES.streak7);
   for (const world of INSTRUMENTS.flatMap((i) => content.worlds(i))) {
     const lessons = worldLessons(content, world);
@@ -132,6 +132,14 @@ export function applyRun(
       stars,
       ...(firstSuccess ? { completedAt: now.toISOString() } : {}),
     };
+  }
+  // Chanson : seules les étoiles sont gardées, en flux et à vitesse normale.
+  const isSong = content.chart(result.chartId)?.kind === 'song';
+  if (lessonId === undefined && isSong && result.mode === 'flow' && result.speed === 1) {
+    const id = result.chartId;
+    const stars = { ...(lessons[id]?.stars ?? { virtual: 0, real: 0 }) };
+    stars[result.context] = Math.max(stars[result.context], result.stars) as Stars;
+    lessons[id] = { lessonId: id, stars };
   }
   const xpGained = xpFor(accuracy, firstSuccess);
   const xp = profile.xp + xpGained;

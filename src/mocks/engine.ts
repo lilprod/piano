@@ -42,6 +42,7 @@ export function createMockEngine(): GameEngine {
         chartId: chart.id,
         instrument: chart.instrument,
         context: options.source === 'midi' || options.source === 'mic' ? 'real' : 'virtual',
+        mode: options.mode,
         aid: options.aid,
         speed: options.speed,
         accuracy: 0.85,

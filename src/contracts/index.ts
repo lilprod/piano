@@ -239,6 +239,8 @@ export interface RunResult {
   chartId: string;
   instrument: Instrument;
   context: PlayContext;
+  /** En mode wait, les étoiles ne comptent pas : la précision y est toujours d'au moins 60 %. */
+  mode: RunOptions['mode'];
   aid: AidLevel;
   speed: number;
   accuracy: number;
@@ -298,6 +300,7 @@ export interface Profile {
   level: number;
   streak: { days: number; lastDay: string | null; jokerUsedWeek: string | null };
   badges: string[];
+  /** Clé : identifiant de leçon, ou de chanson (étoiles seulement, sans completedAt). */
   lessons: Record<string, LessonProgress>;
 }
 

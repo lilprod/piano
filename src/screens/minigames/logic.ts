@@ -84,6 +84,7 @@ export function earResult(chart: Chart, firstTry: readonly boolean[], context: P
     chartId: chart.id,
     instrument: chart.instrument,
     context,
+    mode: 'wait',
     aid: 'memory',
     speed: 1,
     accuracy,

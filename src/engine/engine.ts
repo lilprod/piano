@@ -419,6 +419,7 @@ export function createGameEngine(config: EngineConfig = {}): GameEngine {
         chartId: r.chart.id,
         instrument: r.chart.instrument,
         context: contextOf(r.options.source),
+        mode: r.options.mode,
         aid: r.options.aid,
         speed: r.options.speed,
         accuracy,

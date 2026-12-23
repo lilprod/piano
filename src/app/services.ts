@@ -46,7 +46,7 @@ export interface Services {
 
 const audio = createAudioOutput();
 const content = createContentCatalog();
-const calibrator = createLatencyCalibrator();
+const calibrator = createLatencyCalibrator({ audio, inputs: () => services.inputs });
 
 export const services: Services = {
   inputs: {

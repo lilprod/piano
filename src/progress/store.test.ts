@@ -25,13 +25,13 @@ const worlds: World[] = [
 const content: ContentCatalog = {
   worlds: (i: Instrument) => worlds.filter((w) => w.instrument === i),
   lesson: (id) => lessons.find((l) => l.id === id),
-  chart: (id) => (id === 'c' ? chart : undefined),
+  chart: (id) => (id === 'c' ? chart : id === 'song' ? { ...chart, id, kind: 'song' } : undefined),
   songs: () => [],
   chordShape: () => undefined,
 };
 
 const run = (stars: 0 | 1 | 2 | 3, context: PlayContext = 'virtual', missed: string[] = []): RunResult => ({
-  chartId: 'c', instrument: 'piano', context, aid: 'full', speed: 1, maxCombo: 0, stars,
+  chartId: 'c', instrument: 'piano', context, mode: 'flow', aid: 'full', speed: 1, maxCombo: 0, stars,
   accuracy: [0.3, 0.6, 0.8, 0.95][stars],
   perNote: chart.notes.map((n) => ({ noteId: n.id, judgement: missed.includes(n.id) ? 'miss' : 'good', offsetMs: 0 })),
 });
@@ -109,7 +109,37 @@ describe('étoiles, XP et déblocage', () => {
   });
 });
 
+describe('chansons', () => {
+  const song = { ...chart, id: 'song', kind: 'song' as const };
+  const songRun = (stars: 0 | 1 | 2 | 3, extra: Partial<RunResult> = {}) => ({ ...run(stars), chartId: 'song', ...extra });
+
+  it('garde les meilleures étoiles après rechargement, sans compter de leçon réussie', async () => {
+    const { open } = setup();
+    const store = open();
+    await store.recordRun(songRun(2), song);
+    await store.recordRun(songRun(1), song);
+    await store.recordRun(songRun(1, { context: 'real' }), song);
+    const { profile } = await open().load();
+    expect(profile.lessons.song.stars).toEqual({ virtual: 2, real: 1 });
+    expect(profile.lessons.song.completedAt).toBeUndefined();
+  });
+
+  it('ne garde pas d’étoiles en attente ni au ralenti, mais compte la partie', async () => {
+    const store = setup().open();
+    await store.recordRun(songRun(3, { mode: 'wait' }), song);
+    await store.recordRun(songRun(3, { speed: 0.7 }), song);
+    const { profile } = await store.load();
+    expect(profile.lessons).toEqual({});
+    expect(profile.xp).toBe(190);
+  });
+});
+
 describe('badges', () => {
+  it('pas de « première mélodie » en mode attente', async () => {
+    const store = setup().open();
+    expect((await store.recordRun({ ...run(3), mode: 'wait' }, chart)).newBadges).toEqual([]);
+  });
+
   it('première mélodie, Concert au vrai instrument seulement, 3 étoiles sur un monde', async () => {
     const store = setup().open();
     expect((await store.recordRun(run(0), chart)).newBadges).toEqual([]);
