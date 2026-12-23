@@ -1,4 +1,4 @@
-/** Les 20 leçons et les 5 chansons de chaque instrument, jouées d'un bout à l'autre. */
+/** Toutes les leçons et les chansons de chaque instrument, jouées d'un bout à l'autre. */
 import { expect, test } from '@playwright/test';
 import { createContentCatalog } from '../src/content';
 import { installerHorloge, installerPiano, jouerPartition, surveiller } from './aides';
@@ -6,8 +6,8 @@ import { installerHorloge, installerPiano, jouerPartition, surveiller } from './
 const content = createContentCatalog();
 test.describe.configure({ mode: 'parallel' });
 
-for (const [instrument, nom] of [['piano', /^Piano/], ['guitar', /^Guitare/]] as const) {
-  test(`${instrument} : 20 leçons enchaînées puis 5 chansons, sans erreur`, async ({ page }) => {
+for (const [instrument, nom, nombre] of [['piano', /^Piano/, 30], ['guitar', /^Guitare/, 25]] as const) {
+  test(`${instrument} : ${nombre} leçons enchaînées puis 6 chansons, sans erreur`, async ({ page }) => {
     test.setTimeout(100_000);
     const erreurs = surveiller(page);
     await installerPiano(page);
@@ -21,7 +21,7 @@ for (const [instrument, nom] of [['piano', /^Piano/], ['guitar', /^Guitare/]] as
     await page.getByRole('combobox').selectOption('midi');
 
     const ids = content.worlds(instrument).flatMap((world) => world.lessonIds);
-    expect(ids).toHaveLength(20);
+    expect(ids).toHaveLength(nombre);
     await page.goto(`/#/lecon/${ids[0]}`);
 
     for (const [rang, id] of ids.entries()) {
@@ -46,7 +46,7 @@ for (const [instrument, nom] of [['piano', /^Piano/], ['guitar', /^Guitare/]] as
     }
 
     const songs = content.songs(instrument);
-    expect(songs).toHaveLength(5);
+    expect(songs).toHaveLength(6);
     for (const song of songs) {
       await test.step(song.id, async () => {
         await page.goto(`/#/chansons/${song.id}`);
