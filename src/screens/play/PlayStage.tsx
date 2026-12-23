@@ -17,6 +17,7 @@ import { availableSources } from '../common/sources';
 import { InputErrorPanel } from '../InputErrorPanel';
 import { isVirtual } from '../inputs';
 import { useApp } from '../store';
+import { accuracySoFar, passageNotes } from './accuracy';
 import { ChordPad } from './ChordPad';
 import { chartChords } from './chords';
 import { StageCanvas } from './StageCanvas';
@@ -103,9 +104,8 @@ export function PlayStage({
         if (element && element.textContent !== text) element.textContent = text;
       };
       set(combo.current, String(state.combo));
-      // Le moteur compte aussi les notes à venir ; en jeu, on montre seulement celles déjà jugées.
-      const judged = state.results.size;
-      const soFar = judged ? Math.min(1, (state.accuracy * chart.notes.length) / judged) : null;
+      // La boucle est celle de la partie en cours : ses réglages sont masqués pendant le jeu.
+      const soFar = accuracySoFar(state, passageNotes(chart, loop));
       set(accuracy.current, soFar === null ? '–' : `${Math.round(soFar * 100)} %`);
 
       const beat = Math.floor(state.beat);
