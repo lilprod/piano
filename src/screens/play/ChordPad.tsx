@@ -13,26 +13,27 @@ export function ChordPad({ chords }: { chords: PlayableChord[] }) {
   const noteNames = useApp((s) => s.settings?.noteNames);
   const held = useRef(new Map<number, number[]>());
 
+  /** Relâche tout : une corde encore tenue n'émettrait pas de nouvelle attaque. */
+  const releaseAll = useCallback(() => {
+    held.current.forEach((midis, timer) => {
+      window.clearTimeout(timer);
+      midis.forEach((midi) => services.inputs.touch.release(midi));
+    });
+    held.current.clear();
+  }, []);
+
   const strum = useCallback((midis: number[]) => {
     void services.audio.unlock();
+    releaseAll();
     midis.forEach((midi) => services.inputs.touch.press(midi));
     const timer = window.setTimeout(() => {
       held.current.delete(timer);
       midis.forEach((midi) => services.inputs.touch.release(midi));
     }, HOLD_MS);
     held.current.set(timer, midis);
-  }, []);
+  }, [releaseAll]);
 
-  useEffect(() => {
-    const timers = held.current;
-    return () => {
-      timers.forEach((midis, timer) => {
-        window.clearTimeout(timer);
-        midis.forEach((midi) => services.inputs.touch.release(midi));
-      });
-      timers.clear();
-    };
-  }, []);
+  useEffect(() => releaseAll, [releaseAll]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

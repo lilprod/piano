@@ -402,6 +402,7 @@ export const fr = {
     finish: 'Voir mon résultat',
     midiHint: 'Tu peux aussi répondre sur ton piano.',
     pianoOnly: 'Ce jeu se joue à la guitare.',
+    earMissed: 'Presque ! On écoute encore ?',
     notFoundTitle: 'Jeu introuvable',
   },
   mascot: {

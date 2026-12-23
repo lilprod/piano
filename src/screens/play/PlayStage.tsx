@@ -294,8 +294,6 @@ export function PlayStage({
         )}
       </div>
 
-      {isVirtual(source) && chords.length > 0 && <ChordPad chords={chords} />}
-
       <div className="stage-foot">
         <div>
           <p className="stage-status" role="status">
@@ -313,6 +311,7 @@ export function PlayStage({
           )}
           <p className="stage-status stage-hint rotate-hint">{fr.stage.rotate}</p>
         </div>
+        {isVirtual(source) && chords.length > 0 && <ChordPad chords={chords} />}
         {onSkip && (
           <Button variant="quiet" onClick={onSkip}>
             {fr.stage.skipStep}

@@ -16,3 +16,6 @@
 .tool .steps .field select { color: var(--color-on-bg); }
 .tool-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 .tool > .notice { width: 100%; margin: 0; }
+.tool .steps li { grid-template-columns: auto minmax(0, 1fr); }
+.tool .steps li > div { min-width: 0; }
+.tool .steps .field, .tool .steps select { max-width: 100%; }

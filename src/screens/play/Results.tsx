@@ -15,6 +15,7 @@ export function Results({
   onSlower,
   onNext,
   replayLabel = fr.results.replay,
+  missedTitle = fr.results.title[0],
   exit = { href: '#/', label: fr.common.home },
 }: {
   result: RunResult;
@@ -24,6 +25,8 @@ export function Results({
   onSlower?: () => void;
   onNext?: () => void;
   replayLabel?: string;
+  /** Titre sans étoile, quand « ralentir » n'a pas de sens. */
+  missedTitle?: string;
   /** Où l'on va quand on a fini : l'accueil, ou la liste d'où l'on vient. */
   exit?: { href: string; label: string };
 }) {
@@ -37,7 +40,7 @@ export function Results({
       {passed && <Fanfare />}
       <Stars count={result.stars} />
       <h2 id="results-title" ref={title} tabIndex={-1}>
-        {fr.results.title[result.stars]}
+        {result.stars === 0 ? missedTitle : fr.results.title[result.stars]}
       </h2>
       <dl className="figures">
         <div>

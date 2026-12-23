@@ -334,13 +334,30 @@ main:not([class]) nav { display: none; }
   .step-head p, .stage-foot .stage-status, .stage-hint { display: none; }
   .stage-foot [role='status'] { display: block; }
   .step-head:has(+ .stage:not([data-status='idle'])) { display: none; }
-  .lesson-head { min-height: 3.25rem; }
+  .lesson-head { min-height: 3rem; }
+  .step-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stage[data-status='idle'] .chord-pad { display: none; }
   .stage-bar { gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); font-size: var(--font-size-sm); }
   .stage-bar .btn { padding-inline: var(--space-3); }
   .hud { gap: var(--space-3); }
   .hud dd, .hud div:last-child dd { min-width: 3ch; font-size: var(--font-size-lg); }
   .stage-set { min-height: 12rem; }
-  .stage-set:has(.stage-box-guitar) { min-height: 16rem; }
+  .stage-set:has(.stage-box-guitar) { min-height: 10rem; }
+  /* Une seule ligne au-dessus de la scène : boutons, pulsation et score. */
+  .stage:not([data-status='idle']) .stage-bar .check { display: none; }
+  .stage[data-status='idle'] .stage-set:has(.stage-box-guitar) { min-height: 12rem; }
+  .stage-bar .field > span, .stage-bar .field:only-child > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stage:not([data-status='idle']) .stage-bar { flex-wrap: nowrap; }
+  .stage:not([data-status='idle']) .stage-bar .beats { gap: var(--space-1); }
+  .hud { width: auto; order: 0; }
+  .hud dt { font-size: var(--font-size-xs); }
+  .stage-foot { flex-wrap: nowrap; margin-top: var(--space-1); }
+  .stage-foot:has(.chord-pad) { flex-wrap: nowrap; }
+  .stage-foot > div:first-child { flex: 1; min-width: 0; }
+  .stage-foot:has(.chord-pad) > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .chord-pad { order: 0; width: auto; flex: 1; flex-wrap: nowrap; }
+  .chord-pad .btn { min-height: var(--size-target); margin-bottom: var(--key-travel); }
+  .page-lesson { padding-bottom: var(--space-1); }
 }
 
 /* Résultats : saluts au public. */
@@ -370,7 +387,8 @@ main:not([class]) nav { display: none; }
 .panel .slider { accent-color: var(--color-success); }
 
 /* Accords de guitare à l'écran : un bouton par accord. */
-.chord-pad { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
+.chord-pad { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-3); order: -1; width: 100%; }
+.stage-foot:has(.chord-pad) { flex-wrap: wrap; }
 .chord-pad .btn { min-width: 5rem; min-height: var(--size-button); touch-action: none; }
 .chord-name { font-family: var(--font-display); font-weight: var(--font-weight-regular); font-size: var(--font-size-lg); }
 .chord-pad kbd { font: inherit; font-size: var(--font-size-xs); color: var(--color-on-bg-muted); }
@@ -384,6 +402,10 @@ main:not([class]) nav { display: none; }
 .marquee > .home-review { margin: var(--space-4) 0 0; font-size: var(--font-size-md); }
 
 /* Onglets en touches : mondes de l’Aventure, outils. */
+@media (max-width: 420px) {
+  .page .worlds { gap: var(--space-1); }
+  .page .worlds a { padding-inline: var(--space-2); font-size: var(--font-size-xs); white-space: nowrap; }
+}
 .worlds { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-bottom: var(--space-4); }
 .worlds a {
   display: inline-flex;

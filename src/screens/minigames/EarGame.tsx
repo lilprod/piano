@@ -81,6 +81,7 @@ export function EarGame({ title, chart, onReplay }: { title: string; chart: Char
           onRetrySave={() => void record(result, chart)}
           onReplay={onReplay}
           replayLabel={fr.mini.replay}
+          missedTitle={fr.mini.earMissed}
           exit={{ href: HUB, label: fr.mini.back }}
         />
       ) : (

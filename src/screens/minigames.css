@@ -3,7 +3,6 @@
 .posters { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-5); width: 100%; margin: 0; padding: 0; list-style: none; }
 .poster { grid-column: span 3; display: flex; }
 .poster-defi { grid-column: 1 / -1; }
-.posters:not(:has(.poster-accord)) .poster:not(.poster-defi) { grid-column: span 3; }
 .posters:has(.poster-accord) .poster:not(.poster-defi) { grid-column: span 2; }
 .poster a {
   display: flex;
@@ -28,14 +27,17 @@
 .poster h2 { margin-bottom: var(--space-2); }
 .poster p { margin: 0; font-size: var(--font-size-sm); }
 .poster-art { display: grid; place-items: center; height: 8rem; width: 100%; }
-.poster-art .art { height: 100%; width: 100%; }
+.poster-art .art { height: 8rem; width: 100%; }
 .poster-art .mascot { height: 7rem; }
-.poster-defi .poster-art { height: 13rem; }
+.poster-defi .poster-art, .poster-defi .poster-art .art { height: 12rem; }
 .poster-defi h2 { font-size: var(--font-size-xxl); }
 .poster-chords { display: flex; gap: var(--space-2); font-family: var(--font-display); font-size: var(--font-size-xl); }
-.poster-chords span { padding: var(--space-3) var(--space-2); border: var(--border-width) solid var(--color-wood); border-radius: var(--radius-key); }
+.poster-chords span { white-space: nowrap; padding: var(--space-3) var(--space-2); border: var(--border-width) solid var(--color-wood); border-radius: var(--radius-key); }
+@media (max-width: 900px) {
+  .poster-chords { font-size: var(--font-size-md); gap: var(--space-1); }
+}
 @media (max-width: 760px) {
-  .posters .poster.poster { grid-column: 1 / -1; }
+  .posters .poster.poster.poster.poster { grid-column: 1 / -1; }
 }
 
 /* Trouve la note : des touches à nommer. */
@@ -68,3 +70,7 @@
 .ear-key:disabled { cursor: default; }
 .ear-right { background: var(--color-brass); }
 .ear-wrong { background: var(--color-surface-sunken); border: var(--border-width) solid var(--color-danger); }
+@media (max-width: 420px) {
+  .ear-answers { gap: 2px; flex-wrap: nowrap; }
+  .ear-key { min-width: var(--size-target); padding-inline: 0; }
+}
