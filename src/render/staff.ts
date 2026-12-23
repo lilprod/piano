@@ -58,11 +58,14 @@ export function paintStaffPage(paint: PagePaint): void {
 
   // Jugements au-dessus de la portée.
   for (const row of page.rows) {
+    const lastMark = new Map<Clef, number>();
     timeline.forEachIn(row.fromBeat, row.toBeat, (note) => {
       const result = state?.results.get(note.id);
       if (!result || note.startBeat < row.fromBeat) return;
       const color = result.judgement === 'miss' ? theme.inkDanger : theme.inkSuccess;
       const x = page.xOfNote(row, note.startBeat);
+      if (x - (lastMark.get(clefOf(note)) ?? -Infinity) < space) return;
+      lastMark.set(clefOf(note), x);
       judgementMark(ctx, result.judgement, x, baseY(row, clefOf(note)) - space * 6, space * 0.7, color);
     });
   }
@@ -125,8 +128,12 @@ function paintNotes(
   const groups = new Map<number, ChartNote[]>();
   for (const note of notes) groups.set(note.startBeat, [...(groups.get(note.startBeat) ?? []), note]);
 
+  let lastX = -Infinity;
   for (const [startBeat, group] of groups) {
     const x = page.xOfNote(row, startBeat);
+    // À moins de 3 px, les notes se recouvrent : inutile de les redessiner.
+    if (x - lastX < 3) continue;
+    lastX = x;
     const figure = figureFor(Math.min(...group.map((note) => note.durationBeats)));
     const steps = group.map((note) => staffStep(note.midi).step);
     const low = Math.min(...steps);

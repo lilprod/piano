@@ -1,5 +1,5 @@
 /** Guitare : tablature défilante (ou fixe) au-dessus du manche. */
-import type { AidLevel, ChartNote, EngineState } from '../contracts';
+import type { AidLevel, ChartNote, ChordName, EngineState, Judgement } from '../contracts';
 import { CanvasRenderer } from './base';
 import {
   OPEN_STRINGS,
@@ -121,57 +121,109 @@ export class GuitarRenderer extends CanvasRenderer {
       ctx.fillText(noteName(midi, this.noteNames), LABEL_WIDTH / 2, lineY(index + 1));
     });
 
-    const from = beat - (playX - LABEL_WIDTH) / perBeat;
-    const noteFont = this.font(radius * 1.25);
-    const chordFont = this.font(15);
+    this.paintTabNotes(ctx, state, aid, {
+      from: beat - (playX - LABEL_WIDTH) / perBeat,
+      to: beat + BEATS_AHEAD,
+      xOf,
+      lineY,
+      perBeat,
+      radius,
+    });
+
+    // Un signe par corde : le plus récent.
+    const latest = new Map<number, Judgement>();
+    recentResults(this.timeline, state, (note, result) => {
+      const position = positionOf(note);
+      if (position) latest.set(position.string, result.judgement);
+    });
+    for (const [string, judgement] of latest) {
+      const x = playX - radius - 12;
+      const y = lineY(string);
+      disc(ctx, x, y, radius * 0.9);
+      ctx.fillStyle = theme.stageBg;
+      ctx.fill();
+      judgementMark(ctx, judgement, x, y, radius * 0.7, judgementColor(theme, judgement));
+    }
+  }
+
+  /** Les traînes et les pastilles se remplissent en un tracé chacune, puis viennent les textes. */
+  private paintTabNotes(
+    ctx: Ctx,
+    state: EngineState | null,
+    aid: AidLevel,
+    view: {
+      from: number;
+      to: number;
+      xOf(beat: number): number;
+      lineY(string: number): number;
+      perBeat: number;
+      radius: number;
+    },
+  ): void {
+    const { theme } = this;
+    const { xOf, lineY, perBeat, radius } = view;
+    type Dot = { note: ChartNote; position: Position; x: number; y: number };
+    const pending: Dot[] = [];
+    const judged: Dot[] = [];
+    const chords: { name: ChordName; x: number }[] = [];
     let chordBeat = Number.NaN;
-    this.timeline.forEachIn(from, beat + BEATS_AHEAD, (note) => {
+    let chordX = -Infinity;
+    /** Dernière pastille par corde : des notes superposées ne sont pas redessinées. */
+    const lastX = new Map<number, number>();
+
+    this.timeline.forEachIn(view.from, view.to, (note) => {
       const position = positionOf(note);
       if (!position) return;
       const x = xOf(note.startBeat);
       if (x < LABEL_WIDTH + radius) return;
-      const y = lineY(position.string);
-      const result = state?.results.get(note.id);
-
-      if (note.chord && note.startBeat !== chordBeat) {
+      if (note.chord && note.startBeat !== chordBeat && x - chordX >= 24) {
         chordBeat = note.startBeat;
-        ctx.font = chordFont;
-        ctx.fillStyle = theme.stageText;
-        ctx.fillText(chordLabel(note.chord, this.noteNames), x, lineY(1) - radius - 10);
+        chordX = x;
+        chords.push({ name: note.chord, x });
       }
+      const previous = lastX.get(position.string);
+      if (previous !== undefined && x - previous < radius) return;
+      lastX.set(position.string, x);
+      const list = state?.results.has(note.id) ? judged : pending;
+      list.push({ note, position, x, y: lineY(position.string) });
+    });
 
-      ctx.globalAlpha = result ? 0.35 : 1;
-      const tail = note.durationBeats * perBeat - radius * 2 - 6;
-      if (tail > 0) {
-        ctx.globalAlpha *= 0.55;
-        ctx.fillStyle = theme.handRight;
-        ctx.fillRect(x + radius, y - radius * 0.25, tail, radius * 0.5);
-        ctx.globalAlpha = result ? 0.35 : 1;
-      }
-      disc(ctx, x, y, radius);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = this.font(15);
+    ctx.fillStyle = theme.stageText;
+    for (const chord of chords) ctx.fillText(chordLabel(chord.name, this.noteNames), chord.x, lineY(1) - radius - 10);
+
+    for (const dots of [judged, pending]) {
+      const alpha = dots === judged ? 0.35 : 1;
       ctx.fillStyle = theme.handRight;
-      ctx.fill();
-      ctx.font = noteFont;
-      ctx.fillStyle = theme.onHand;
-      ctx.fillText(String(position.fret), x, y);
-      if (aid === 'full' && note.finger && radius >= 8) {
-        ctx.font = this.font(radius * 0.9);
-        ctx.fillStyle = theme.stageText;
-        ctx.fillText(`${note.finger}`, x + radius + 6, y - radius * 0.6);
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.beginPath();
+      for (const { note, x, y } of dots) {
+        const tail = note.durationBeats * perBeat - radius * 2 - 6;
+        if (tail > 0) ctx.rect(x + radius, y - radius * 0.25, tail, radius * 0.5);
       }
-      ctx.globalAlpha = 1;
-    });
-
-    recentResults(this.timeline, state, (note, result) => {
-      const position = positionOf(note);
-      if (!position) return;
-      const x = playX - radius - 12;
-      const y = lineY(position.string);
-      disc(ctx, x, y, radius * 0.9);
-      ctx.fillStyle = theme.stageBg;
       ctx.fill();
-      judgementMark(ctx, result.judgement, x, y, radius * 0.7, judgementColor(theme, result.judgement));
-    });
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (const { x, y } of dots) {
+        ctx.moveTo(x + radius, y);
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = theme.onHand;
+      ctx.font = this.font(radius * 1.25);
+      for (const { position, x, y } of dots) ctx.fillText(String(position.fret), x, y);
+      if (aid === 'full' && radius >= 8) {
+        ctx.fillStyle = theme.stageText;
+        ctx.font = this.font(radius * 0.9);
+        for (const { note, x, y } of dots) {
+          if (note.finger) ctx.fillText(String(note.finger), x + radius + 6, y - radius * 0.6);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   private paintNeck(ctx: Ctx, neck: Neck, aid: AidLevel): void {
@@ -269,7 +321,9 @@ export class GuitarRenderer extends CanvasRenderer {
     });
     for (let string = 1; string <= 6; string += 1) {
       if (played.has(string)) continue;
-      judgementMark(ctx, 'miss', centerX(neck, 0), stringY(neck, string), this.markerRadius(neck) * 0.6, this.theme.stageText);
+      // Sous la corde, pour ne pas recouvrir son nom.
+      const y = stringY(neck, string) + neck.rowHeight * 0.2;
+      judgementMark(ctx, 'miss', centerX(neck, 0), y, this.markerRadius(neck) * 0.5, this.theme.stageText);
     }
   }
 

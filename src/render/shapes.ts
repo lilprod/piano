@@ -5,8 +5,13 @@ import type { Theme } from './theme';
 export type Ctx = CanvasRenderingContext2D;
 
 export function roundedRect(ctx: Ctx, x: number, y: number, w: number, h: number, radius: number): void {
-  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
   ctx.beginPath();
+  traceRounded(ctx, x, y, w, h, radius);
+}
+
+/** Ajoute un rectangle arrondi au tracé courant. */
+export function traceRounded(ctx: Ctx, x: number, y: number, w: number, h: number, radius: number): void {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
   ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -15,14 +20,16 @@ export function roundedRect(ctx: Ctx, x: number, y: number, w: number, h: number
   ctx.closePath();
 }
 
-/** Barre de note : bouts ronds pour la main droite, bouts en losange pour la gauche. */
-export function handShape(ctx: Ctx, hand: 'left' | 'right', x: number, y: number, w: number, h: number): void {
+/**
+ * Ajoute une barre de note au tracé courant : bouts ronds pour la main droite, en losange pour la
+ * gauche. Plusieurs barres se remplissent ainsi en une fois.
+ */
+export function traceHand(ctx: Ctx, hand: 'left' | 'right', x: number, y: number, w: number, h: number): void {
   if (hand === 'right') {
-    roundedRect(ctx, x, y, w, h, w / 2);
+    traceRounded(ctx, x, y, w, h, w / 2);
     return;
   }
   const tip = Math.min(w / 2, h / 2);
-  ctx.beginPath();
   ctx.moveTo(x + w / 2, y);
   ctx.lineTo(x + w, y + tip);
   ctx.lineTo(x + w, y + h - tip);

@@ -40,17 +40,23 @@ export function paintTabPage(paint: PagePaint, noteNames: 'solfege' | 'letters')
     ['T', 'A', 'B'].forEach((letter, i) => ctx.fillText(letter, PAGE_MARGIN + 10, lineY(2 + i * 1.5)));
 
     let chordBeat = Number.NaN;
+    let chordX = -Infinity;
+    /** Dernier chiffre par corde : des notes superposées ne sont pas réécrites. */
+    const lastX = new Map<number, number>();
     timeline.forEachIn(row.fromBeat, row.toBeat, (note) => {
       const position = positionOf(note);
       if (!position || note.startBeat < row.fromBeat) return;
       const x = page.xOfNote(row, note.startBeat);
       const y = lineY(position.string);
-      if (note.chord && note.startBeat !== chordBeat) {
+      if (note.chord && note.startBeat !== chordBeat && x - chordX >= 24) {
         chordBeat = note.startBeat;
+        chordX = x;
         ctx.fillStyle = theme.ink;
         ctx.font = paint.font(size);
         ctx.fillText(chordLabel(note.chord, noteNames), x, lineY(1) - spacing);
       }
+      if (x - (lastX.get(position.string) ?? -Infinity) < size * 0.5) return;
+      lastX.set(position.string, x);
       // Le chiffre interrompt la ligne, comme sur une tablature imprimée.
       ctx.fillStyle = theme.paper;
       ctx.fillRect(x - size * 0.5, y - size * 0.55, size, size * 1.1);
